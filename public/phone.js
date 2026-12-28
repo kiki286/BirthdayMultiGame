@@ -5,6 +5,7 @@ const form = document.getElementById('join');
 const faces = document.getElementById('faces');
 const nameBox = document.getElementById('name');
 const note = document.getElementById('note');
+const tabs = document.getElementById('tabs');
 const paint = painter(page);
 const ANSWERS = [['#d2332b', '#fff'], ['#f0852d', INK], ['#6d3f8f', '#fff'], ['#cfe23f', INK]];
 const BACK = {
@@ -19,6 +20,8 @@ let picked = null;
 let myAnswer = null;
 let noteTimer;
 let again;
+let view = 'game';
+let turn = null;
 
 function say(text) {
   note.textContent = text;
@@ -141,15 +144,41 @@ const jeopardy = (player) => {
   return `<div class="mid" style="justify-content:center"><h1>You're on Team ${team + 1}</h1><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px">${[player, ...others].map((p) => face(snap.content, p, 84, 6)).join('')}</div><div class="total" style="font-size:110px">${j.scores[team]}</div><p>${j.awarded ? '' : j.turn === team ? (j.open ? "Your team's question" : 'Your team picks') : "The other team's turn"}</p><p>${j.hints[team] ? 'Your Lilli hint is still unused.' : 'Your Lilli hint is used.'}</p></div>`;
 };
 
+// Everyone's points, the most in trouble first.
+const everyone = (player) => {
+  back('purple');
+  const rows = [...snap.state.players].sort((a, b) => b.points - a.points).map((p) => {
+    const fate = p.owes === undefined || (snap.state.wheel?.player === p.id && serverNow() - snap.state.wheel.at < SPIN_MS) ? '' : `<small>Owes: ${esc(snap.content.wheel[p.owes].name)}</small>`;
+    return `<li${p.id === player.id ? ' class="mine"' : ''}>${face(snap.content, p, 50, 5)}<span>${esc(p.name)}${p.id === player.id ? ' (you)' : ''}${fate}</span><b class="num">${p.points}</b></li>`;
+  }).join('');
+  return `<h1 class="title">Scores</h1><ul class="everyone">${rows}</ul>`;
+};
+
+const GAME_TABS = { race: 'Tourney', quiz: 'Quiz', jeopardy: 'Jeopardy' };
+// Changes whenever this phone has something new to do: bets or a question
+// opening. The page then leaves the scores, so nobody misses their turn.
+const myTurn = ({ screen, race: r, quiz: q }) => {
+  if (screen === 'race' && ['first', 'last'].includes(r?.phase)) return `race ${r.phase}`;
+  if (screen === 'quiz' && q && q.right === null) return `quiz ${q.at}`;
+  return null;
+};
+
 function draw() {
   if (!snap || !checked) return;
   const player = me && byId(snap.state, me);
   const joining = !player || changing;
   form.hidden = !joining;
   page.hidden = joining;
+  tabs.hidden = joining;
   if (joining) return drawJoin();
-  const game = { race, quiz, jeopardy }[snap.state.screen];
-  paint(game?.(player) ?? home(player));
+  const now = myTurn(snap.state);
+  if (now && now !== turn) view = 'game';
+  turn = now;
+  const game = view === 'game' && { race, quiz, jeopardy }[snap.state.screen]?.(player);
+  paint(view === 'all' ? everyone(player) : game || home(player));
+  const label = view === 'all' ? snap.state[snap.state.screen] && GAME_TABS[snap.state.screen] : game && GAME_TABS[snap.state.screen];
+  tabs.firstElementChild.textContent = label || 'You';
+  for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
 }
 
 page.addEventListener('click', async (event) => {
@@ -166,6 +195,14 @@ page.addEventListener('click', async (event) => {
   const action = JSON.parse(b.dataset.act);
   const q = snap.state.quiz;
   if (await send(action) && action.type === 'answer') { myAnswer = { key: `${q.index}-${q.at}`, option: action.option }; draw(); }
+});
+
+tabs.addEventListener('click', (event) => {
+  const b = event.target.closest('button');
+  if (!b) return;
+  view = b.dataset.view;
+  scrollTo(0, 0);
+  draw();
 });
 
 // Which player this phone is, asked again each time the link comes back.

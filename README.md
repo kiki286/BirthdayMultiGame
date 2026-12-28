@@ -4,7 +4,7 @@ Points, The Tourney, Jeopardy, a quiz and the punishment wheel. One small Node p
 
 | Page | Who uses it |
 |---|---|
-| `/` | Players' phones: join, points, bets, quiz answers, spinning the wheel |
+| `/` | Players' phones: join, points, everyone's scores, bets, quiz answers, spinning the wheel |
 | `/tv` | The TV. Made for 16:9, press F11 for full screen |
 | `/control` | You, behind a passcode. Best on a laptop |
 
