@@ -61,9 +61,20 @@ function owe(state, target, by, { name, text, again = false }) {
   return id;
 }
 
+// Those who play Jeopardy and the quiz. Whoever runs them, or is the subject
+// of the questions, sits out but keeps their points and everything else.
+const playing = ({ players }) => players.filter((p) => !p.sits);
+
+const joinSmallerTeam = ({ jeopardy: j }, id) => {
+  const count = [0, 1].map((t) => Object.values(j.teams).filter((x) => x === t).length);
+  j.teams[id] = count[0] <= count[1] ? 0 : 1;
+};
+
 // Everyone's place in the quiz. People level on points share a place, and
 // someone with no points has none.
-function quizPlaces({ quiz, players }) {
+function quizPlaces(state) {
+  const { quiz } = state;
+  const players = playing(state);
   const total = (p) => quiz.totals[p.id] ?? 0;
   return Object.fromEntries(players.filter(total).map((p) => [p.id, 1 + players.filter((x) => total(x) > total(p)).length]));
 }
@@ -114,6 +125,13 @@ const CONTROL = {
     if (entry.from === 'jeopardy' && s.jeopardy) s.jeopardy.awarded = false;
     if (entry.from === 'quiz' && s.quiz) s.quiz.over = false;
   },
+  'player.sits'(s, { player }) {
+    const p = find(s, player);
+    p.sits = !p.sits;
+    if (!s.jeopardy) return;
+    if (p.sits) delete s.jeopardy.teams[player];
+    else joinSmallerTeam(s, player);
+  },
   'player.remove'(s, { player }) {
     find(s, player);
     s.players = s.players.filter((p) => p.id !== player);
@@ -151,7 +169,8 @@ const CONTROL = {
   },
 
   'jeopardy.start'(s, _, { pick }) {
-    const order = [...s.players];
+    const order = playing(s);
+    if (order.length < 2) throw new GameError('Jeopardy needs at least two people playing.');
     for (let i = order.length - 1; i > 0; i--) {
       const j = pick(i + 1);
       [order[i], order[j]] = [order[j], order[i]];
@@ -161,7 +180,7 @@ const CONTROL = {
   },
   'jeopardy.swap'(s, { player }) {
     const j = needJeopardy(s);
-    find(s, player);
+    if (!(player in j.teams)) throw new GameError('That player is sitting out.');
     j.teams[player] = j.teams[player] === 0 ? 1 : 0;
   },
   'jeopardy.open'(s, { c, q }, { content }) {
@@ -275,10 +294,7 @@ const PLAY = {
     else {
       const id = `p${s.nextId++}`;
       s.players.push({ id, device, name: clean, avatar, points: content.startPoints, owes: [] });
-      if (s.jeopardy) {
-        const count = [0, 1].map((t) => Object.values(s.jeopardy.teams).filter((x) => x === t).length);
-        s.jeopardy.teams[id] = count[0] <= count[1] ? 0 : 1;
-      }
+      if (s.jeopardy) joinSmallerTeam(s, id);
     }
   },
   bet(s, { knight }, { content, device }) {
@@ -290,6 +306,7 @@ const PLAY = {
   answer(s, { option }, { content, device, now }) {
     const me = mine(s, device);
     const { quiz } = s;
+    if (me.sits) throw new GameError('You are sitting this one out.');
     if (!quiz || quiz.shown) throw new GameError('Too late, that one is over.');
     if (now - quiz.at > content.quiz.seconds * 1000 + 1000) throw new GameError('Time is up.');
     if (!Number.isInteger(option) || !content.quiz.questions[quiz.index].options[option]) throw new GameError('That is not one of the answers.');

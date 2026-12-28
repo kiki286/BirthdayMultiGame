@@ -157,6 +157,25 @@ test('the wheel: costs 3, spins for the target, again after Betrayal, and waits 
   assert.deepEqual(reconcile({ ...s, players: [{ ...s.players[0], owes: 2 }] }, content).players[0].owes, []);
 });
 
+test('people sitting out keep their points but are left out of Jeopardy and the quiz', () => {
+  let s = party(7);
+  const [lilli, kiki] = s.players.map((p) => p.id);
+  for (const player of [lilli, kiki]) s = control(s, { type: 'player.sits', player }, ctx());
+  s = control(s, { type: 'jeopardy.start' }, ctx());
+  assert.equal(Object.keys(s.jeopardy.teams).length, 5);
+  assert.ok(!(lilli in s.jeopardy.teams) && !(kiki in s.jeopardy.teams));
+  assert.throws(() => control(s, { type: 'jeopardy.swap', player: lilli }, ctx()), /sitting out/);
+  s = control(s, { type: 'jeopardy.adjust', team: 0, by: 100 }, ctx());
+  s = control(s, { type: 'jeopardy.award' }, ctx());
+  assert.deepEqual(pts(s).slice(0, 2), [0, 0]);
+  s = control(s, { type: 'quiz.open', index: 0 }, ctx());
+  assert.throws(() => play(s, { type: 'answer', option: 0 }, { content, now: s.quiz.at + 5, device: dev(0) }), /sitting/);
+  s = control(s, { type: 'player.sits', player: kiki }, ctx());
+  assert.equal(Object.keys(s.jeopardy.teams).length, 6);
+  s = control(s, { type: 'game.reset' }, ctx());
+  assert.deepEqual(s.players.map((p) => Boolean(p.sits)), [true, false, false, false, false, false, false]);
+});
+
 test('screens never receive devices, answers or unopened questions', () => {
   let s = control(party(2), { type: 'quiz.open', index: 0 }, ctx());
   s = play(s, { type: 'answer', option: 1 }, { content, now: s.quiz.at + 5, device: dev(0) });

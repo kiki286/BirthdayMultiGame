@@ -129,7 +129,7 @@ function quiz({ state, content }) {
   const table = ranked(state).map((p) => `<div class="rank">${face(content, p, 62, 5)}<div><b class="num">${q.totals[p.id] ?? 0}</b><span>${q.gains[p.id] ? `+${q.gains[p.id]}` : '&nbsp;'}</span></div></div>`).join('');
   return `<section class="quiz">${back}${title('Quiz')}<div class="tag" id="time">${q.right === null ? '' : 'Answer'}</div><div class="ask">${esc(q.text)}</div><div class="options">${options}</div>${q.right === null ? `<div class="answered">Answered${inNow.map((p) => face(content, p, 76, 6)).join('')}</div>` : `<div class="ranks">${table}</div>`}</section>`;
 }
-const ranked = ({ players, quiz: q }) => [...players].sort((a, b) => (q.totals[b.id] ?? 0) - (q.totals[a.id] ?? 0));
+const ranked = ({ players, quiz: q }) => players.filter((p) => !p.sits).sort((a, b) => (q.totals[b.id] ?? 0) - (q.totals[a.id] ?? 0));
 // Second, first, third, as on a real podium. A tie shares a step.
 function podium({ state, content }, back) {
   const { quiz: q } = state;

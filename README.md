@@ -22,7 +22,8 @@ Points are good. Everyone starts on 1, and the most left at the end wins. Right 
 
 1. Open `/control` first and keep it open. The free plan forgets the game whenever the site restarts, and the control panel puts it back by itself from its own copy.
 2. Open `/tv` on the TV and turn off the computer's sleep and screen saver.
-3. Press **Reset all points and games** to clear your test points, and remove test players.
+3. On the control panel, press the names of anyone **sitting out Jeopardy and the quiz**, such as whoever is running them.
+4. Press **Reset all points and games** to clear your test points, and remove test players.
 
 While the TV or control panel is open, the site stays awake. If it has been asleep, the first visit takes about a minute. Don't push changes during the party: each push restarts the site.
 

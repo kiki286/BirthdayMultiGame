@@ -103,7 +103,7 @@ const home = (player) => {
     const by = byId(state, o.by);
     return `<div class="card"><b>${esc(o.name)}</b><p>${esc(o.text)}</p>${by ? `<p class="from">From ${esc(by.name)}</p>` : ''}<div class="pair">${o.again ? `<button ${act({ type: 'respin', owe: o.id })}>Spin again</button>` : ''}<button ${act({ type: 'done', owe: o.id })}>Done it</button></div></div>`;
   }).join('');
-  const hint = points ? '<p>Save them to win, or spend them on someone.</p>' : '<p>Win games to earn points.</p>';
+  const hint = player.sits && ['quiz', 'jeopardy'].includes(state.screen) ? "<p>You're sitting this one out.</p>" : points ? '<p>Save them to win, or spend them on someone.</p>' : '<p>Win games to earn points.</p>';
   return `<div class="mid">${face(content, player, 130, 9)}<h1>${esc(player.name)}</h1><div class="total">${points}</div><p>${points === 1 ? 'point' : 'points'}</p>${mine}${owes || (mine ? '' : hint)}</div>${points ? '<button class="go" data-open="punish">Punish someone</button>' : ''}<button class="link" data-change>Change name or face</button>`;
 };
 
@@ -141,7 +141,7 @@ const race = (player) => {
 
 const quiz = (player) => {
   const q = snap.state.quiz;
-  if (!q) return null;
+  if (!q || player.sits) return null;
   back('brown');
   const place = q.places[player.id];
   const total = q.totals[player.id] ?? 0;
@@ -180,9 +180,9 @@ const everyone = (player) => {
 const GAME_TABS = { race: 'Tourney', quiz: 'Quiz', jeopardy: 'Jeopardy' };
 // Changes whenever this phone has something new to do: bets or a question
 // opening. The page then leaves the scores, so nobody misses their turn.
-const myTurn = ({ screen, race: r, quiz: q }) => {
+const myTurn = ({ screen, race: r, quiz: q }, player) => {
   if (screen === 'race' && ['first', 'last'].includes(r?.phase)) return `race ${r.phase}`;
-  if (screen === 'quiz' && q && q.right === null) return `quiz ${q.at}`;
+  if (screen === 'quiz' && q && q.right === null && !player.sits) return `quiz ${q.at}`;
   return null;
 };
 
@@ -194,7 +194,7 @@ function draw() {
   page.hidden = joining;
   tabs.hidden = joining;
   if (joining) return drawJoin();
-  const now = myTurn(snap.state);
+  const now = myTurn(snap.state, player);
   if (now && now !== turn) view = 'game';
   if (view === 'punish' && player.points < 1) view = 'game';
   turn = now;

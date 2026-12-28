@@ -28,9 +28,12 @@ const twice = (label, action, opts = {}) => {
 };
 const box = (head, body) => `<section class="box"><h2>${esc(head)}</h2>${body}</section>`;
 
+// Shown with Jeopardy and the quiz, and before they start.
+const sitting = ({ state }) => (state.players.length ? box('Sitting out Jeopardy and the quiz', `<p>Press anyone who isn't playing those. They keep their points and still play the Tourney.</p><div class="row">${state.players.map((p) => btn(p.name, { type: 'player.sits', player: p.id }, { cls: p.sits ? 'on' : '', aria: `${p.name}: ${p.sits ? 'sitting out' : 'playing'}` })).join('')}</div>`) : '');
+
 const GAME = {
   scores({ state }) {
-    return box('Get people in', `<p>${state.players.length ? `${state.players.length} joined. ` : ''}Players open the address on the TV, type a name and pick a face.</p>`);
+    return box('Get people in', `<p>${state.players.length ? `${state.players.length} joined. ` : ''}Players open the address on the TV, type a name and pick a face.</p>`) + sitting({ state });
   },
   race({ state, content }) {
     const r = state.race;
@@ -43,7 +46,7 @@ const GAME = {
   },
   jeopardy({ state, content, secrets }) {
     const j = state.jeopardy;
-    if (!j) return box('Jeopardy', `<p>This splits everyone who has joined into two random teams. You can move people afterwards.</p><div class="row">${btn('Make teams and start', { type: 'jeopardy.start' }, { cls: 'do', off: state.players.length < 2 })}</div>`);
+    if (!j) return box('Jeopardy', `<p>This splits everyone who is playing into two random teams. You can move people afterwards.</p><div class="row">${btn('Make teams and start', { type: 'jeopardy.start' }, { cls: 'do', off: state.players.filter((p) => !p.sits).length < 2 })}</div>`) + sitting({ state });
     const cats = secrets.jeopardy.categories;
     let main;
     if (j.open) {
@@ -66,13 +69,13 @@ const GAME = {
     let top = '';
     if (q) {
       const it = list[q.index];
-      const missing = state.players.filter((p) => !q.answered.includes(p.id)).map((p) => p.name);
+      const missing = state.players.filter((p) => !p.sits && !q.answered.includes(p.id)).map((p) => p.name);
       const left = list.findIndex((_, i) => !q.asked.includes(i) && i !== q.index);
       const finish = q.asked.length ? twice(`Finish: podium gets ${secrets.quiz.prizes.join(', ')}`, { type: 'quiz.finish' }, { cls: left < 0 ? 'do' : '', off: !q.shown }) : '';
       if (q.over) top = box('The podium', `<p>The podium is on the TV and the points have been given.</p><div class="row">${twice('Start a new quiz', { type: 'quiz.reset' })}</div>`);
       else top = box(`Question ${q.index + 1}`, `<p>${esc(it.q)}</p><p class="ans">${esc(it.options[it.answer - 1])}</p><p>${missing.length ? `Waiting for ${esc(missing.join(', '))}.` : 'Everyone has answered.'}</p><div class="row">${q.shown ? '' : btn('Show answer', { type: 'quiz.show' }, { cls: 'do' })}${left >= 0 ? btn('Next question', { type: 'quiz.open', index: left }, { cls: q.shown ? 'do' : '', off: !q.shown }) : ''}${finish}</div>`);
     }
-    return top + box('Questions', `<p>Pressing one puts it on the TV and starts the clock. Faster right answers score more, and the top three win party points at the end.</p><div class="qs">${list.map((it, i) => btn(`${i + 1}. ${it.q}`, { type: 'quiz.open', index: i }, { cls: q && !q.over && q.index === i ? 'on' : '', off: Boolean(q && !q.over && q.asked.includes(i)) })).join('')}</div>`);
+    return top + box('Questions', `<p>Pressing one puts it on the TV and starts the clock. Faster right answers score more, and the top three win party points at the end.</p><div class="qs">${list.map((it, i) => btn(`${i + 1}. ${it.q}`, { type: 'quiz.open', index: i }, { cls: q && !q.over && q.index === i ? 'on' : '', off: Boolean(q && !q.over && q.asked.includes(i)) })).join('')}</div>`) + (q && !q.over ? '' : sitting({ state }));
   },
   wheel({ state, content }) {
     return box('Spin for someone', `<p>This one is free. Players can also spend ${content.wheelCost} points on their phones to make someone spin, while the TV shows the scores or the wheel.</p><div class="row">${state.players.map((p) => btn(p.name, { type: 'wheel.spin', player: p.id }, { aria: `Spin the wheel for ${p.name}` })).join('') || 'Nobody has joined yet.'}</div>`);
