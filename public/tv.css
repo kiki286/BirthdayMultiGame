@@ -86,3 +86,19 @@ html, body { height: 100%; overflow: hidden; background: #000; }
 .hidden { position: absolute; pointer-events: none; }
 .scores .hidden { left: 612px; top: 52px; width: 38px; opacity: .07; transform: rotate(-14deg); }
 .jeopardy .hidden { left: 616px; top: 632px; width: 46px; opacity: .055; transform: rotate(11deg); }
+.ranks { position: absolute; left: 40px; right: 40px; bottom: 26px; height: 84px; display: flex; justify-content: center; gap: 12px; }
+.rank { flex: 0 1 168px; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 6px; background: var(--paper); color: var(--ink); border: 5px solid var(--ink); border-radius: var(--wonk); }
+.rank:first-child { box-shadow: 0 0 0 5px var(--acid); }
+.rank .num { display: block; font-size: 30px; }
+.rank span { font-size: 22px; line-height: 1; color: #1b6b2f; }
+.podium { position: absolute; left: 80px; right: 80px; bottom: 0; top: 110px; display: flex; align-items: flex-end; justify-content: center; gap: 18px; }
+.step { flex: 0 1 350px; min-width: 0; text-align: center; }
+.step .on { display: flex; justify-content: center; gap: 14px; margin-bottom: 10px; }
+.step .on > div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 32px; line-height: 1.05; }
+.step small { font-size: 24px; color: var(--paper); }
+.step .base { border: 6px solid var(--ink); border-bottom: 0; border-radius: 24px 9px 0 0 / 9px 26px 0 0; display: flex; align-items: center; justify-content: center; }
+.step .num { font-size: 84px; color: #fff; -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; }
+.s1 .base { height: 290px; background: var(--orange); animation: rise .6s .9s cubic-bezier(.3, 1.3, .6, 1) backwards; }
+.s2 .base { height: 205px; background: #6d3f8f; animation: rise .6s .45s cubic-bezier(.3, 1.3, .6, 1) backwards; }
+.s3 .base { height: 140px; background: #1d8f8a; animation: rise .6s cubic-bezier(.3, 1.3, .6, 1) backwards; }
+@keyframes rise { from { height: 0; } }

@@ -10,7 +10,7 @@ Points, The Tourney, Jeopardy, a quiz and the punishment wheel. One small Node p
 
 ## How points work
 
-Points are good. Everyone starts on 1, and the most left at the end wins. Right bets and right quiz answers earn 1, and winning Jeopardy earns the team 3 each. From their phones, players spend points on making someone else suffer: 1 for a drink, Vow of Service or Toast, 2 for a Potion and 3 for the wheel.
+Points are good. Everyone starts on 1, and the most left at the end wins. Right bets earn 1, winning Jeopardy earns the team 3 each, and the quiz podium earns 3, 2 and 1. From their phones, players spend points on making someone else suffer: 1 for a drink, Vow of Service or Toast, 2 for a Potion and 3 for the wheel.
 
 ## Putting it online
 

@@ -89,9 +89,12 @@ export default {
     ],
   },
 
-  // The quiz. `answer` counts from 1.
+  // The quiz. `answer` counts from 1. A right answer is worth 1000 quiz points
+  // straight away, falling to 500 as the clock runs out. At the end, `prizes`
+  // are the party points for first, second and third.
   quiz: {
     seconds: 20,
+    prizes: [3, 2, 1],
     questions: [
       { q: 'Barreleye is a creature in which game?', options: ['Slay the Spire', 'Zoominoes', 'Pokémon', 'Darkest Dungeon'], answer: 2 },
       { q: 'In A Knight of the Seven Kingdoms, Dunk goes by Ser Duncan the ____.', options: ['Bold', 'Brave', 'Tall', 'Short'], answer: 3 },

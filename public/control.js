@@ -67,9 +67,12 @@ const GAME = {
     if (q) {
       const it = list[q.index];
       const missing = state.players.filter((p) => !q.answered.includes(p.id)).map((p) => p.name);
-      top = box(`Question ${q.index + 1}`, `<p>${esc(it.q)}</p><p class="ans">${esc(it.options[it.answer - 1])}</p><p>${missing.length ? `Waiting for ${esc(missing.join(', '))}.` : 'Everyone has answered.'}</p><div class="row">${q.shown ? btn('Give right answers 1 point', { type: 'quiz.award' }, { cls: 'do', off: q.awarded }) : btn('Show answer', { type: 'quiz.show' }, { cls: 'do' })}${list[q.index + 1] ? btn('Next question', { type: 'quiz.open', index: q.index + 1 }, { off: !q.shown }) : ''}</div>`);
+      const left = list.findIndex((_, i) => !q.asked.includes(i) && i !== q.index);
+      const finish = q.asked.length ? twice(`Finish: podium gets ${secrets.quiz.prizes.join(', ')}`, { type: 'quiz.finish' }, { cls: left < 0 ? 'do' : '', off: !q.shown }) : '';
+      if (q.over) top = box('The podium', `<p>The podium is on the TV and the points have been given.</p><div class="row">${twice('Start a new quiz', { type: 'quiz.reset' })}</div>`);
+      else top = box(`Question ${q.index + 1}`, `<p>${esc(it.q)}</p><p class="ans">${esc(it.options[it.answer - 1])}</p><p>${missing.length ? `Waiting for ${esc(missing.join(', '))}.` : 'Everyone has answered.'}</p><div class="row">${q.shown ? '' : btn('Show answer', { type: 'quiz.show' }, { cls: 'do' })}${left >= 0 ? btn('Next question', { type: 'quiz.open', index: left }, { cls: q.shown ? 'do' : '', off: !q.shown }) : ''}${finish}</div>`);
     }
-    return top + box('Questions', `<p>Pressing one puts it on the TV and starts the clock.</p><div class="qs">${list.map((it, i) => btn(`${i + 1}. ${it.q}`, { type: 'quiz.open', index: i }, { cls: q?.index === i ? 'on' : '' })).join('')}</div>`);
+    return top + box('Questions', `<p>Pressing one puts it on the TV and starts the clock. Faster right answers score more, and the top three win party points at the end.</p><div class="qs">${list.map((it, i) => btn(`${i + 1}. ${it.q}`, { type: 'quiz.open', index: i }, { cls: q && !q.over && q.index === i ? 'on' : '', off: Boolean(q && !q.over && q.asked.includes(i)) })).join('')}</div>`);
   },
   wheel({ state, content }) {
     return box('Spin for someone', `<p>This one is free. Players can also spend ${content.wheelCost} points on their phones to make someone spin, while the TV shows the scores or the wheel.</p><div class="row">${state.players.map((p) => btn(p.name, { type: 'wheel.spin', player: p.id }, { aria: `Spin the wheel for ${p.name}` })).join('') || 'Nobody has joined yet.'}</div>`);

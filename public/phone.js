@@ -143,11 +143,18 @@ const quiz = (player) => {
   const q = snap.state.quiz;
   if (!q) return null;
   back('brown');
+  const place = q.places[player.id];
+  const total = q.totals[player.id] ?? 0;
+  const nth = { 1: '1st', 2: '2nd', 3: '3rd' }[place] ?? `${place}th`;
+  if (q.over) {
+    const prize = snap.content.quiz.prizes[place - 1] ?? 0;
+    return `<div class="mid" style="justify-content:center">${face(snap.content, player, 150, 9)}<h1>${place ? `You came ${nth}` : 'No right answers'}</h1><p>${total} quiz points</p><div class="card"><b>${prize ? `+${prize} point${prize === 1 ? '' : 's'}` : 'No points this time'}</b></div></div>`;
+  }
   const key = `${q.index}-${q.at}`;
   const mine = q.right !== null ? q.answers[player.id] : myAnswer?.key === key ? myAnswer.option : undefined;
   const done = q.right !== null || q.answered.includes(player.id);
-  const result = q.right === null ? (done ? 'Locked in.' : '') : mine === q.right ? 'Right!' : `${mine === undefined ? 'Too slow.' : 'Wrong.'} It was ${esc(q.options[q.right])}.`;
-  return `<h1 class="ask">${esc(q.text)}</h1>${q.options.map((o, i) => `<button class="choice answer" style="background:${ANSWERS[i][0]};color:${ANSWERS[i][1]}" aria-pressed="${mine === i}" ${done ? 'disabled' : ''} ${act({ type: 'answer', option: i })}>${esc(o)}</button>`).join('')}<p style="text-align:center;font-size:28px">${result}</p><div class="me">${face(snap.content, player, 60, 5)}${esc(player.name)}</div>`;
+  const result = q.right === null ? (done ? 'Locked in.' : '') : mine === q.right ? `Right! +${q.gains[player.id]}` : `${mine === undefined ? 'Too slow.' : 'Wrong.'} It was ${esc(q.options[q.right])}.`;
+  return `<h1 class="ask">${esc(q.text)}</h1>${q.options.map((o, i) => `<button class="choice answer" style="background:${ANSWERS[i][0]};color:${ANSWERS[i][1]}" aria-pressed="${mine === i}" ${done ? 'disabled' : ''} ${act({ type: 'answer', option: i })}>${esc(o)}</button>`).join('')}<p style="text-align:center;font-size:28px">${result}</p><div class="me">${face(snap.content, player, 60, 5)}${q.right !== null && place ? `You're ${nth} with ${total}` : esc(player.name)}</div>`;
 };
 
 const jeopardy = (player) => {

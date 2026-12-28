@@ -20,7 +20,7 @@ export function reconcile(saved, content) {
   if (!SCREENS.includes(state.screen)) state.screen = 'scores';
   const known = new Set(content.avatars.map((a) => a.id));
   state.players = state.players.filter((p) => known.has(p.avatar)).map((p) => ({ ...p, owes: Array.isArray(p.owes) ? p.owes : [] }));
-  if (state.quiz && !content.quiz.questions[state.quiz.index]) state.quiz = null;
+  if (state.quiz && (!state.quiz.totals || !content.quiz.questions[state.quiz.index])) state.quiz = null;
   return state;
 }
 
@@ -59,6 +59,13 @@ function owe(state, target, by, { name, text, again = false }) {
   const id = state.nextId++;
   find(state, target).owes.push({ id, by, name, text, again });
   return id;
+}
+
+// Everyone's place in the quiz. People level on points share a place, and
+// someone with no points has none.
+function quizPlaces({ quiz, players }) {
+  const total = (p) => quiz.totals[p.id] ?? 0;
+  return Object.fromEntries(players.filter(total).map((p) => [p.id, 1 + players.filter((x) => total(x) > total(p)).length]));
 }
 
 function spin(state, target, by, content, now, pick) {
@@ -105,7 +112,7 @@ const CONTROL = {
     if (entry.owe && s.wheel?.id === entry.owe) s.wheel = null;
     if (entry.from === 'race' && s.race) s.race.awarded = false;
     if (entry.from === 'jeopardy' && s.jeopardy) s.jeopardy.awarded = false;
-    if (entry.from === 'quiz' && s.quiz) s.quiz.awarded = false;
+    if (entry.from === 'quiz' && s.quiz) s.quiz.over = false;
   },
   'player.remove'(s, { player }) {
     find(s, player);
@@ -206,22 +213,38 @@ const CONTROL = {
     j.open = null;
   },
 
+  // Questions add up until the quiz is finished. Opening another before the
+  // answer is shown drops the one that was open, unscored.
   'quiz.open'(s, { index }, { content, now }) {
     if (!content.quiz.questions[index]) throw new GameError('There is no such question.');
-    s.quiz = { index, at: now, shown: false, answers: {}, awarded: false };
+    const going = s.quiz && !s.quiz.over ? s.quiz : { totals: {}, asked: [] };
+    if (going.asked.includes(index)) throw new GameError('That question has been asked.');
+    s.quiz = { index, at: now, shown: false, answers: {}, gains: {}, totals: going.totals, asked: going.asked, over: false };
     s.screen = 'quiz';
   },
-  'quiz.show'(s) {
-    if (!s.quiz) throw new GameError('No question is open.');
-    s.quiz.shown = true;
+  'quiz.show'(s, _, { content }) {
+    const { quiz } = s;
+    if (!quiz) throw new GameError('No question is open.');
+    if (quiz.shown) throw new GameError('The answer is already up.');
+    const right = content.quiz.questions[quiz.index].answer - 1;
+    for (const [id, { option, ms }] of Object.entries(quiz.answers)) {
+      if (option !== right) continue;
+      quiz.gains[id] = 10 * Math.round(Math.max(500, 1000 - (500 * ms) / (content.quiz.seconds * 1000)) / 10);
+      quiz.totals[id] = (quiz.totals[id] ?? 0) + quiz.gains[id];
+    }
+    quiz.shown = true;
+    quiz.asked.push(quiz.index);
   },
-  'quiz.award'(s, _, { content, now }) {
+  'quiz.finish'(s, _, { content, now }) {
     const { quiz } = s;
     if (!quiz?.shown) throw new GameError('Show the answer first.');
-    if (quiz.awarded) throw new GameError('The points for this question have been given.');
-    const right = content.quiz.questions[quiz.index].answer - 1;
-    give(s, s.players.filter((p) => quiz.answers[p.id] === right).map((p) => [p.id, 1]), 'Right answer', now, 'quiz');
-    quiz.awarded = true;
+    if (quiz.over) throw new GameError('The points for this quiz have been given.');
+    const { prizes } = content.quiz;
+    give(s, Object.entries(quizPlaces(s)).filter(([, place]) => prizes[place - 1]).map(([id, place]) => [id, prizes[place - 1]]), 'Quiz podium', now, 'quiz');
+    quiz.over = true;
+  },
+  'quiz.reset'(s) {
+    s.quiz = null;
   },
 
   'wheel.spin'(s, { player }, { content, now, pick }) {
@@ -271,7 +294,7 @@ const PLAY = {
     if (now - quiz.at > content.quiz.seconds * 1000 + 1000) throw new GameError('Time is up.');
     if (!Number.isInteger(option) || !content.quiz.questions[quiz.index].options[option]) throw new GameError('That is not one of the answers.');
     if (me.id in quiz.answers) throw new GameError('Your answer is locked in.');
-    quiz.answers[me.id] = option;
+    quiz.answers[me.id] = { option, ms: Math.max(0, now - quiz.at) };
   },
   // `item` is a punishment's place in the content, or 'wheel'.
   punish(s, { target, item }, { content, device, now, pick }) {
@@ -324,7 +347,7 @@ export function publicView(state, content) {
   if (quiz) {
     const { q, options, answer } = content.quiz.questions[quiz.index];
     // Until the answer is shown, screens learn who has answered, not what.
-    view.quiz = { ...quiz, text: q, options, right: quiz.shown ? answer - 1 : null, answers: quiz.shown ? quiz.answers : {}, answered: Object.keys(quiz.answers) };
+    view.quiz = { ...quiz, text: q, options, right: quiz.shown ? answer - 1 : null, answers: quiz.shown ? Object.fromEntries(Object.entries(quiz.answers).map(([id, a]) => [id, a.option])) : {}, answered: Object.keys(quiz.answers), places: quizPlaces(state) };
   }
   return view;
 }
@@ -333,7 +356,7 @@ export function publicContent(content) {
   const { quiz, jeopardy, ...rest } = content;
   return {
     ...rest,
-    quiz: { seconds: quiz.seconds },
+    quiz: { seconds: quiz.seconds, prizes: quiz.prizes },
     jeopardy: { winnersGet: jeopardy.winnersGet, categories: jeopardy.categories.map((c) => ({ name: c.name, has: c.questions.map((x) => Boolean(x.q)) })) },
   };
 }

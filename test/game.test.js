@@ -78,16 +78,49 @@ test('Jeopardy: seven split four and three, and the winning team gets 3 each', (
   for (const p of s.players) assert.equal(p.points, s.jeopardy.teams[p.id] === 1 ? 3 : 0);
 });
 
-test('the quiz: one answer each, none after time, a point if right', () => {
-  let s = control(party(3), { type: 'quiz.open', index: 0 }, ctx());
+test('the quiz: one answer each, none after time, and faster right answers score more', () => {
+  let s = control(party(4), { type: 'quiz.open', index: 0 }, ctx());
   const at = s.quiz.at;
-  s = play(s, { type: 'answer', option: 1 }, { content, now: at + 1000, device: dev(0) });
-  s = play(s, { type: 'answer', option: 0 }, { content, now: at + 1000, device: dev(1) });
-  assert.throws(() => play(s, { type: 'answer', option: 1 }, { content, now: at + 1000, device: dev(1) }), /locked/);
-  assert.throws(() => play(s, { type: 'answer', option: 1 }, { content, now: at + 60_000, device: dev(2) }), /Time/);
+  const right = content.quiz.questions[0].answer - 1;
+  const answer = (i, option, ms) => play(s, { type: 'answer', option }, { content, now: at + ms, device: dev(i) });
+  s = answer(0, right, 0);
+  s = answer(1, right, 10_000);
+  s = answer(2, right, 20_900);
+  s = answer(3, right === 0 ? 1 : 0, 100);
+  assert.throws(() => answer(3, right, 200), /locked/);
+  assert.throws(() => play(party(1), { type: 'answer', option: 0 }, ctx({ device: dev(0) })), /over/);
+  assert.throws(() => answer(9, right, 200), /Join/);
+  assert.throws(() => play(control(s, { type: 'quiz.open', index: 0 }, { content, now: at }), { type: 'answer', option: 0 }, { content, now: at + 60_000, device: dev(0) }), /Time/);
   s = control(s, { type: 'quiz.show' }, ctx());
-  s = control(s, { type: 'quiz.award' }, ctx());
-  assert.deepEqual(pts(s), [1, 0, 0]);
+  assert.deepEqual(Object.values(s.quiz.totals), [1000, 750, 500]);
+  assert.throws(() => control(s, { type: 'quiz.show' }, ctx()), /already/);
+  assert.throws(() => control(s, { type: 'quiz.open', index: 0 }, ctx()), /been asked/);
+  assert.deepEqual(pts(s), [0, 0, 0, 0]);
+});
+
+test('the quiz podium: totals carry over, then 3, 2 and 1, shared on a tie and given once', () => {
+  let s = party(5);
+  const round = (index, times) => {
+    s = control(s, { type: 'quiz.open', index }, ctx());
+    const { at } = s.quiz;
+    const option = content.quiz.questions[index].answer - 1;
+    times.forEach((ms, i) => { if (ms !== null) s = play(s, { type: 'answer', option }, { content, now: at + ms, device: dev(i) }); });
+    s = control(s, { type: 'quiz.show' }, ctx());
+  };
+  round(0, [0, 4000, 8000, 12_000, null]);
+  round(1, [0, 4000, 8000, 12_000, null]);
+  assert.equal(s.quiz.totals[s.players[0].id], 2000);
+  s = control(s, { type: 'quiz.finish' }, ctx());
+  assert.deepEqual(pts(s), [3, 2, 1, 0, 0]);
+  assert.throws(() => control(s, { type: 'quiz.finish' }, ctx()), /have been given/);
+  s = control(s, { type: 'undo' }, ctx());
+  assert.deepEqual(pts(s), [0, 0, 0, 0, 0]);
+  s = control(s, { type: 'quiz.finish' }, ctx());
+  assert.deepEqual(pts(s), [3, 2, 1, 0, 0]);
+  // The next question starts a new quiz.
+  round(2, [5000, 5000, null, 9000, null]);
+  s = control(s, { type: 'quiz.finish' }, ctx());
+  assert.deepEqual(pts(s), [6, 5, 1, 1, 0]);
 });
 
 test('punishing: it costs the right points, lands on the target, and can be stacked, done or undone', () => {

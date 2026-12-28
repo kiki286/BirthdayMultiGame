@@ -120,12 +120,26 @@ function quiz({ state, content }) {
   const q = state.quiz;
   const back = swirls(1280, 720, [[640, 270, 560, 4, 90, '#83301f']]);
   if (!q) return `<section class="quiz">${back}${title('Quiz')}<div class="ask" style="top:270px">Get your phones out</div></section>`;
+  if (q.over) return podium({ state, content }, back);
   const options = q.options.map((text, i) => {
     const pickers = q.right === null ? [] : state.players.filter((p) => q.answers[p.id] === i);
     return `<div class="option${q.right === null ? '' : q.right === i ? ' yes' : ' no'}" style="background:${ANSWERS[i][0]};color:${ANSWERS[i][1]}">${esc(text)}${pickers.length ? `<span>${pickers.map((p) => face(content, p, 58, 4)).join('')}</span>` : ''}</div>`;
   }).join('');
-  const inNow = q.right === null ? state.players.filter((p) => q.answered.includes(p.id)) : [];
-  return `<section class="quiz">${back}${title('Quiz')}<div class="tag" id="time">${q.right === null ? '' : 'Answer'}</div><div class="ask">${esc(q.text)}</div><div class="options">${options}</div>${q.right === null ? `<div class="answered">Answered${inNow.map((p) => face(content, p, 76, 6)).join('')}</div>` : ''}</section>`;
+  const inNow = state.players.filter((p) => q.answered.includes(p.id));
+  const table = ranked(state).map((p) => `<div class="rank">${face(content, p, 62, 5)}<div><b class="num">${q.totals[p.id] ?? 0}</b><span>${q.gains[p.id] ? `+${q.gains[p.id]}` : '&nbsp;'}</span></div></div>`).join('');
+  return `<section class="quiz">${back}${title('Quiz')}<div class="tag" id="time">${q.right === null ? '' : 'Answer'}</div><div class="ask">${esc(q.text)}</div><div class="options">${options}</div>${q.right === null ? `<div class="answered">Answered${inNow.map((p) => face(content, p, 76, 6)).join('')}</div>` : `<div class="ranks">${table}</div>`}</section>`;
+}
+const ranked = ({ players, quiz: q }) => [...players].sort((a, b) => (q.totals[b.id] ?? 0) - (q.totals[a.id] ?? 0));
+// Second, first, third, as on a real podium. A tie shares a step.
+function podium({ state, content }, back) {
+  const { quiz: q } = state;
+  const steps = [2, 1, 3].map((place) => {
+    const people = state.players.filter((p) => q.places[p.id] === place);
+    if (!people.length) return '';
+    const size = people.length > 1 ? 112 : 168;
+    return `<div class="step s${place}"><div class="on">${people.map((p) => `<div>${face(content, p, size, 8)}<span ${names(p.name)}>${esc(p.name)}</span><small>${q.totals[p.id]}</small></div>`).join('')}</div><div class="base"><b class="num">+${content.quiz.prizes[place - 1] ?? 0}</b></div></div>`;
+  }).join('');
+  return `<section class="quiz">${back}${title('The podium')}<div class="podium">${steps || '<div class="ask" style="position:static;width:100%">Nobody got one right!</div>'}</div></section>`;
 }
 function tickQuiz() {
   const time = document.getElementById('time');
@@ -197,8 +211,8 @@ function popUp({ state, content }) {
       const head = deltas.length === 1 ? `${deltas[0] > 0 ? '+' : ''}${deltas[0]}` : 'Points!';
       const text = `${single ? esc(people[0].name) : ''}${single && entry.why ? '<br>' : ''}${esc(entry.why)}`;
       if (victim) pop.innerHTML = `<div>${face(content, people[0], 92, 6)}<p>${esc(people[0].name)}<br>punishes ${esc(victim.name)}</p><b class="num">${esc(entry.why)}</b>${face(content, victim, 92, 6)}</div>`;
-      // The wheel screen says who paid for the spin.
-      else if (entry.from !== 'wheel') pop.innerHTML = `<div>${people.map((p) => face(content, p, single ? 92 : 68, 6)).join('')}<b class="num" style="color:${deltas[0] > 0 ? '#1b6b2f' : '#b3261e'}">${head}</b><p>${text}</p></div>`;
+      // The wheel says who paid for the spin, and the podium who won.
+      else if (!['wheel', 'quiz'].includes(entry.from)) pop.innerHTML = `<div>${people.map((p) => face(content, p, single ? 92 : 68, 6)).join('')}<b class="num" style="color:${deltas[0] > 0 ? '#1b6b2f' : '#b3261e'}">${head}</b><p>${text}</p></div>`;
       clearTimeout(popTimer);
       popTimer = setTimeout(() => { pop.innerHTML = ''; }, 5000);
     }
@@ -207,7 +221,7 @@ function popUp({ state, content }) {
 }
 
 // What the audience is looking at. A pop-up never outlives it.
-const scene = ({ state: s }) => JSON.stringify([s.screen, s.quiz?.index, s.quiz?.at, s.jeopardy?.open, s.wheel?.id]);
+const scene = ({ state: s }) => JSON.stringify([s.screen, s.quiz?.index, s.quiz?.at, s.quiz?.over, s.jeopardy?.open, s.wheel?.id]);
 let sceneShown = null;
 
 const DRAW = { scores, jeopardy, quiz };
