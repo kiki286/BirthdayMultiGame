@@ -84,5 +84,5 @@ html, body { height: 100%; overflow: hidden; background: #000; }
 #pop p { white-space: nowrap; }
 /* Part of the hidden Mickey hunt. Raise the opacity if nobody can find them. */
 .hidden { position: absolute; pointer-events: none; }
-.scores .hidden { left: 612px; top: 52px; width: 38px; opacity: .1; transform: rotate(-14deg); }
-.jeopardy .hidden { left: 616px; top: 632px; width: 46px; opacity: .08; transform: rotate(11deg); }
+.scores .hidden { left: 612px; top: 52px; width: 38px; opacity: .07; transform: rotate(-14deg); }
+.jeopardy .hidden { left: 616px; top: 632px; width: 46px; opacity: .055; transform: rotate(11deg); }
