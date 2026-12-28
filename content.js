@@ -19,14 +19,14 @@ export default {
   ],
 
   // Shown as buttons on the control panel, and on the TV with the point.
-  reasons: ['Thumb', 'Temple', 'Poker Face', 'Mickey found', 'Other'],
+  reasons: ['OOC', 'Temple', 'Poker Face', 'Mickey found', 'Other'],
 
   // Points are good. Players spend them on making someone else suffer, and
   // the most points left at the end wins.
   startPoints: 1,
   punishments: [
     { name: 'Drink', cost: 1, text: 'Have a drink.' },
-    { name: 'Vow of Service', cost: 1, text: 'Serve the birthday person for five minutes, "my liege" included.' },
+    { name: 'Vow of Service', cost: 1, text: 'Serve Lilli for five minutes and refer to them as "my liege".' },
     { name: 'Toast', cost: 1, text: 'Make a grand toast and speech. Two minutes minimum.' },
     { name: 'Potion', cost: 2, text: 'One mystery shot.' },
   ],
@@ -79,9 +79,9 @@ export default {
         { q: 'The video games Inscryption, FNaF World and Immortality have this theme in common.', a: 'Breaking the fourth wall' },
       ] },
       { name: 'Fantasyland', questions: [
-        { q: "Lilli's most played D&D race.", a: 'Human' },
+        { q: "This is Lilli's most played D&D race by far.", a: 'Human' },
         { q: 'In the anime Dungeon Meshi, the party is made up of a human, an elf, a dwarf and one of these.', a: 'Half-foot' },
-        { q: "The Yogscast's dwarven mining anthem, later covered by the metal band Wind Rose.", a: 'Diggy Diggy Hole' },
+        { q: 'This viral Yogscast song begins with “Brothers of the mine rejoice! Swing, swing, swing with me:', a: 'Diggy Diggy Hole' },
         { q: 'This child in Game of Thrones shares a name with a landmark in the world of Concord.', a: 'Rickon' },
       ] },
     ],
