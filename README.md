@@ -26,7 +26,7 @@ While the TV or control panel is open, the site stays awake. If it has been asle
 
 Everything editable is in `content.js`: Jeopardy and quiz questions, punishments, knights and reasons for points. A Jeopardy question with no `q` is left off the board. One with no `a` shows a star on the control panel.
 
-Keep this repository private: `content.js` has the answers, and `public/img` has other people's artwork.
+This repository is public, so anyone who finds it can read the answers in `content.js`. The passcode is never stored here: set it in Render. Pictures in `public/img` belong to their owners.
 
 ## On your own computer
 
