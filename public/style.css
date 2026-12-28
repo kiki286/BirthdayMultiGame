@@ -1,0 +1,20 @@
+@font-face { font-family: 'Irish Grover'; src: url(fonts/irish-grover-latin-400-normal.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: 'Londrina Solid'; src: url(fonts/londrina-solid-latin-400-normal.woff2) format('woff2'); font-display: block; }
+:root {
+  --ink: #1a120e; --acid: #cfe23f; --paper: #f3e9c8; --red: #d2332b; --orange: #f0852d; --teal: #0f4a4a;
+  --wonk: 26px 9px 30px 7px / 9px 28px 11px 26px; --wonk2: 8px 28px 10px 24px / 26px 9px 28px 8px;
+  --head: 'Irish Grover', 'Trebuchet MS', fantasy; --body: 'Londrina Solid', 'Arial Narrow', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font-family: var(--body); color: #fff; background: var(--teal); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+[hidden] { display: none !important; }
+h1, h2, .num { font-family: var(--head); font-weight: 400; line-height: 1; }
+.title { color: var(--acid); -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; transform: rotate(-3deg); transform-origin: left; white-space: nowrap; }
+.face { display: block; flex-shrink: 0; border-radius: 50%; border-style: solid; object-fit: cover; background: var(--ink); }
+.swirls { position: absolute; inset: 0; width: 100%; height: 100%; }
+.knight { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01s !important; } }

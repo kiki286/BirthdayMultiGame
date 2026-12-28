@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lilli's Birthday</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/phone.css">
+</head>
+<body>
+<div id="back"></div>
+<main id="page"></main>
+<form id="join" hidden>
+  <h1 class="title">Who are you?</h1>
+  <label for="name">Name</label>
+  <input id="name" maxlength="12" autocomplete="off" autocapitalize="words" placeholder="Type your name">
+  <p id="pick">Pick a face</p>
+  <div id="faces" role="group" aria-labelledby="pick"></div>
+  <button class="go" type="submit">Join</button>
+</form>
+<p id="note" role="status" hidden></p>
+<script type="module" src="/phone.js"></script>
+</body>
+</html>

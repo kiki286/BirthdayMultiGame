@@ -1,0 +1,9 @@
+{
+  "name": "lilli-party",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Points, race, Jeopardy, quiz and punishment wheel for Lilli's birthday",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js", "test": "node --test" }
+}

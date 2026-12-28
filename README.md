@@ -1,0 +1,33 @@
+# Lilli's party
+
+Points, The Tourney, Jeopardy, a quiz and the punishment wheel. One small Node program, no packages to install.
+
+| Page | Who uses it |
+|---|---|
+| `/` | Players' phones: join, points, bets, quiz answers, spinning the wheel |
+| `/tv` | The TV. Made for 16:9, press F11 for full screen |
+| `/control` | You, behind a passcode. Best on a laptop |
+
+## Putting it online
+
+1. In [Render](https://dashboard.render.com), choose **New > Blueprint** and pick this repository.
+2. When it asks for `PASSCODE`, type the passcode you want for the control panel.
+3. Press **Deploy Blueprint**. The address it gives you is the one players type.
+
+## On the night
+
+1. Open `/control` first and keep it open. The free plan forgets the game whenever the site restarts, and the control panel puts it back by itself from its own copy.
+2. Open `/tv` on the TV and turn off the computer's sleep and screen saver.
+3. Press **Reset all points and games** to clear your test points, and remove test players.
+
+While the TV or control panel is open, the site stays awake. If it has been asleep, the first visit takes about a minute. Don't push changes during the party: each push restarts the site.
+
+## Changing things
+
+Everything editable is in `content.js`: Jeopardy and quiz questions, punishments, knights and reasons for points. A Jeopardy question with no `q` is left off the board. One with no `a` shows a star on the control panel.
+
+Keep this repository private: `content.js` has the answers, and `public/img` has other people's artwork.
+
+## On your own computer
+
+`npm start` prints the addresses and passcode. Phones must be on the same Wi-Fi. `npm test` runs the tests.

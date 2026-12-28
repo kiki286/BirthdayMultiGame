@@ -1,0 +1,16 @@
+# The whole site as one free Render web service. Render asks for PASSCODE once.
+services:
+  - type: web
+    name: lilli-party
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/awake
+    autoDeployTrigger: commit
+    envVars:
+      - key: PASSCODE
+        sync: false
+      - key: NODE_VERSION
+        value: "24"

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Party control</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/control.css">
+</head>
+<body>
+<form id="lock" hidden><h1 class="title">Control</h1><label for="pass">Passcode</label><input id="pass" type="password" autocomplete="current-password"><button>Unlock</button><p id="refused" role="alert"></p></form>
+<div id="panel" hidden></div>
+<p id="note" role="status" hidden></p>
+<script type="module" src="/control.js"></script>
+</body>
+</html>
