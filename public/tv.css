@@ -80,3 +80,5 @@ html, body { height: 100%; overflow: hidden; background: #000; }
 @keyframes pop2 { from { transform: scale(.3); opacity: 0; } }
 #pop.wheel > div { left: auto; right: 36px; top: 16px; transform: none; animation-name: pop2; }
 #pop.quiz > div, #pop.jeopardy > div { top: auto; bottom: 16px; }
+.by { font-size: 34px; line-height: 1; }
+#pop p { white-space: nowrap; }

@@ -34,12 +34,12 @@ const GAME = {
   },
   race({ state, content }) {
     const r = state.race;
-    if (!r) return box('The Tourney', `<p>Everyone bets at the start, then again when a knight gets halfway. Each wrong or missing bet is 1 point.</p><div class="row">${btn('Open first bets', { type: 'race.start' }, { cls: 'do' })}</div>`);
+    if (!r) return box('The Tourney', `<p>Everyone bets at the start, then again when a knight gets halfway. Each right bet earns 1 point.</p><div class="row">${btn('Open first bets', { type: 'race.start' }, { cls: 'do' })}</div>`);
     const open = r.phase === 'first' || r.phase === 'last';
     const waiting = open ? state.players.filter((p) => !r.bets[r.phase][p.id]).map((p) => p.name) : [];
     const winner = content.race.knights.find((k) => k.id === r.winner)?.name;
     const text = open ? `${r.phase === 'first' ? 'First' : 'Last'} bets are open. ${waiting.length ? `Waiting for ${waiting.join(', ')}.` : 'Everyone is in.'}` : winner ? `${winner} won. ${r.awarded ? 'Points given.' : ''}` : 'They are off. Each press moves a random knight one step.';
-    return box('The Tourney', `<p>${esc(text)}</p><div class="row">${open ? btn('Close bets', { type: 'race.close' }, { cls: 'do' }) : ''}${!open && !winner ? btn('Move a knight', { type: 'race.move' }, { cls: 'do' }) : ''}${winner ? btn('Give points for wrong bets', { type: 'race.award' }, { cls: 'do', off: r.awarded }) : ''}${winner ? btn('New race', { type: 'race.start' }) : twice('Start over', { type: 'race.start' })}</div>`);
+    return box('The Tourney', `<p>${esc(text)}</p><div class="row">${open ? btn('Close bets', { type: 'race.close' }, { cls: 'do' }) : ''}${!open && !winner ? btn('Move a knight', { type: 'race.move' }, { cls: 'do' }) : ''}${winner ? btn('Give points for right bets', { type: 'race.award' }, { cls: 'do', off: r.awarded }) : ''}${winner ? btn('New race', { type: 'race.start' }) : twice('Start over', { type: 'race.start' })}</div>`);
   },
   jeopardy({ state, content, secrets }) {
     const j = state.jeopardy;
@@ -58,7 +58,7 @@ const GAME = {
       }).join('')}`).join('')}</div>`;
     }
     const team = (t) => `<div class="row"><b>Team ${t + 1}: ${j.scores[t]}</b>${btn('−100', { type: 'jeopardy.adjust', team: t, by: -100 }, { aria: `Take 100 from Team ${t + 1}` })}${btn('+100', { type: 'jeopardy.adjust', team: t, by: 100 }, { aria: `Give 100 to Team ${t + 1}` })}${btn(j.hints[t] ? 'Use Lilli hint' : 'Hint used', { type: 'jeopardy.hint', team: t }, { cls: j.hints[t] ? '' : 'on' })}</div><div class="row">${state.players.filter((p) => j.teams[p.id] === t).map((p) => btn(`${p.name} ⇄`, { type: 'jeopardy.swap', player: p.id }, { aria: `Move ${p.name} to the other team` })).join('')}</div>`;
-    return box('Jeopardy', main) + box('Teams', `${team(0)}<hr style="margin:14px 0;border:0;border-top:3px solid #d3c498">${team(1)}<div class="row" style="margin-top:16px">${twice(`Finish: losing team gets ${content.jeopardy.losersGet} each`, { type: 'jeopardy.award' }, { cls: 'do', off: j.awarded })}${twice('New game', { type: 'jeopardy.start' })}</div>`);
+    return box('Jeopardy', main) + box('Teams', `${team(0)}<hr style="margin:14px 0;border:0;border-top:3px solid #d3c498">${team(1)}<div class="row" style="margin-top:16px">${twice(`Finish: winning team gets ${content.jeopardy.winnersGet} each`, { type: 'jeopardy.award' }, { cls: 'do', off: j.awarded })}${twice('New game', { type: 'jeopardy.start' })}</div>`);
   },
   quiz({ state, secrets }) {
     const q = state.quiz;
@@ -67,12 +67,12 @@ const GAME = {
     if (q) {
       const it = list[q.index];
       const missing = state.players.filter((p) => !q.answered.includes(p.id)).map((p) => p.name);
-      top = box(`Question ${q.index + 1}`, `<p>${esc(it.q)}</p><p class="ans">${esc(it.options[it.answer - 1])}</p><p>${missing.length ? `Waiting for ${esc(missing.join(', '))}.` : 'Everyone has answered.'}</p><div class="row">${q.shown ? btn('Give wrong answers 1 point', { type: 'quiz.award' }, { cls: 'do', off: q.awarded }) : btn('Show answer', { type: 'quiz.show' }, { cls: 'do' })}${list[q.index + 1] ? btn('Next question', { type: 'quiz.open', index: q.index + 1 }, { off: !q.shown }) : ''}</div>`);
+      top = box(`Question ${q.index + 1}`, `<p>${esc(it.q)}</p><p class="ans">${esc(it.options[it.answer - 1])}</p><p>${missing.length ? `Waiting for ${esc(missing.join(', '))}.` : 'Everyone has answered.'}</p><div class="row">${q.shown ? btn('Give right answers 1 point', { type: 'quiz.award' }, { cls: 'do', off: q.awarded }) : btn('Show answer', { type: 'quiz.show' }, { cls: 'do' })}${list[q.index + 1] ? btn('Next question', { type: 'quiz.open', index: q.index + 1 }, { off: !q.shown }) : ''}</div>`);
     }
     return top + box('Questions', `<p>Pressing one puts it on the TV and starts the clock.</p><div class="qs">${list.map((it, i) => btn(`${i + 1}. ${it.q}`, { type: 'quiz.open', index: i }, { cls: q?.index === i ? 'on' : '' })).join('')}</div>`);
   },
   wheel({ state, content }) {
-    return box('Spin for someone', `<p>Anyone on ${content.wheelFrom} or more can also spin from their phone, while the TV shows the scores or the wheel.</p><div class="row">${state.players.map((p) => btn(`${p.name} (${p.points})`, { type: 'wheel.spin', player: p.id }, { cls: p.points >= content.wheelFrom ? 'do' : '' })).join('') || 'Nobody has joined yet.'}</div>`);
+    return box('Spin for someone', `<p>This one is free. Players can also spend ${content.wheelCost} points on their phones to make someone spin, while the TV shows the scores or the wheel.</p><div class="row">${state.players.map((p) => btn(p.name, { type: 'wheel.spin', player: p.id }, { aria: `Spin the wheel for ${p.name}` })).join('') || 'Nobody has joined yet.'}</div>`);
   },
 };
 
@@ -80,8 +80,8 @@ function draw() {
   if (!snap) return;
   const { state, content } = snap;
   const rows = state.players.map((p) => {
-    const owes = p.owes === undefined ? '' : `<small>Owes: ${esc(content.wheel[p.owes].name)}</small>`;
-    return `<div class="player">${face(content, p, 62, 5)}<div class="name">${esc(p.name)}${owes}</div>${btn('−', { type: 'points', player: p.id, delta: -1 }, { aria: `Take a point off ${p.name}`, off: !p.points })}<b class="num">${p.points}</b>${btn('+', { type: 'points', player: p.id, delta: 1 }, { cls: 'do', aria: `Give ${p.name} a point` })}${btn('Paid', { type: 'paid', player: p.id }, { cls: 'paid', aria: `${p.name} has paid, back to 0`, off: !p.points && p.owes === undefined })}</div>`;
+    const owes = p.owes.map((o) => btn(`${o.name}: done`, { type: 'done', player: p.id, owe: o.id }, { cls: 'owed', aria: `${p.name} has done ${o.name}` })).join('');
+    return `<div class="player">${face(content, p, 62, 5)}<div class="name">${esc(p.name)}${owes ? `<div class="row">${owes}</div>` : ''}</div>${btn('−', { type: 'points', player: p.id, delta: -1 }, { aria: `Take a point off ${p.name}`, off: !p.points })}<b class="num">${p.points}</b>${btn('+', { type: 'points', player: p.id, delta: 1 }, { cls: 'do', aria: `Give ${p.name} a point` })}</div>`;
   }).join('') || '<p style="margin:0">Nobody has joined yet.</p>';
   const log = [...state.log].reverse().slice(0, 4).map((e) => `<li>${e.changes.map((c) => `${esc(byId(state, c.player)?.name ?? 'Someone')} ${c.delta > 0 ? '+' : ''}${c.delta}`).join(', ')}${e.why ? `: ${esc(e.why)}` : ''}</li>`).join('');
   paint(`<header><h1 class="title">Control</h1><span>${linked ? `${state.players.length} joined` : 'Reconnecting'}</span><a href="/tv" target="_blank">Open the TV</a></header>

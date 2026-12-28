@@ -20,10 +20,10 @@ button:disabled { opacity: .45; }
 .player { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
 .player + .player { border-top: 3px solid #d3c498; }
 .player .name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.1; font-size: 25px; }
-.player .name small { display: block; font-size: 18px; color: #6b2419; }
 .player .num { width: 46px; text-align: center; font-size: 36px; }
 .player button { width: 52px; padding: 0; font-size: 28px; }
-.player button.paid { width: auto; padding: 0 14px; font-size: 21px; background: #1b6b66; color: #fff; }
+.player button.owed { width: auto; min-height: 40px; padding: 2px 12px; font-size: 19px; background: #1b6b66; color: #fff; }
+.player .name .row { gap: 6px; margin-top: 6px; }
 .qs { display: grid; gap: 6px; }
 .qs button { width: 100%; text-align: left; font-size: 20px; }
 .grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; text-align: center; font-size: 19px; line-height: 1.1; }

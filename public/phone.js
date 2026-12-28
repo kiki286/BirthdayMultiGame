@@ -22,6 +22,8 @@ let noteTimer;
 let again;
 let view = 'game';
 let turn = null;
+let chosen = null; // the punishment picked, and then who gets it
+let victim = null;
 
 function say(text) {
   note.textContent = text;
@@ -84,28 +86,41 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
+// What someone owes, leaving out a spin still turning on the TV.
+const spinning = () => snap.state.wheel && serverNow() - snap.state.wheel.at < SPIN_MS;
+const settled = (player) => player.owes.filter((o) => !(spinning() && o.id === snap.state.wheel.id));
+
 const home = (player) => {
   const { state, content } = snap;
   back('green');
   const { points } = player;
-  const spun = player.owes !== undefined ? content.wheel[player.owes] : null;
-  const spinning = state.wheel?.player === player.id && serverNow() - state.wheel.at < SPIN_MS;
-  let below = '';
-  let button = '';
-  if (spinning) {
-    below = '<p>Watch the TV…</p>';
+  if (spinning()) {
     clearTimeout(again);
     again = setTimeout(draw, state.wheel.at + SPIN_MS - serverNow() + 100);
-  } else if (spun) {
-    below = `<div class="card"><b>${esc(spun.name)}</b>${esc(spun.text)}</div><p>Once you've done it, you're back to 0.</p>`;
-    if (spun.again) button = `<button class="go" ${act({ type: 'spin' })}>Spin again</button>`;
-  } else if (points >= content.wheelFrom) {
-    below = "<p>Take your punishment and you're back to 0.</p>";
-    button = `<button class="go" ${act({ type: 'spin' })}>Spin the wheel</button>`;
-  } else if (points > 0) {
-    below = `<p>Have a drink, or pick one of these, and you're back to 0.</p><ul class="menu" style="padding:0">${content.menu.map((m) => `<li><b>${esc(m.name)}</b>${esc(m.text)}</li>`).join('')}</ul>`;
   }
-  return `<div class="mid">${face(content, player, 150, 9)}<h1>${esc(player.name)}</h1><div class="total">${points}</div><p>${points === 1 ? 'point' : 'points'}</p>${below}</div>${button}<button class="link" data-change>Change name or face</button>`;
+  const mine = spinning() && state.wheel.player === player.id ? '<div class="card"><b>The wheel is spinning for you</b>Watch the TV.</div>' : '';
+  const owes = settled(player).map((o) => {
+    const by = byId(state, o.by);
+    return `<div class="card"><b>${esc(o.name)}</b><p>${esc(o.text)}</p>${by ? `<p class="from">From ${esc(by.name)}</p>` : ''}<div class="pair">${o.again ? `<button ${act({ type: 'respin', owe: o.id })}>Spin again</button>` : ''}<button ${act({ type: 'done', owe: o.id })}>Done it</button></div></div>`;
+  }).join('');
+  const hint = points ? '<p>Save them to win, or spend them on someone.</p>' : '<p>Win games to earn points.</p>';
+  return `<div class="mid">${face(content, player, 130, 9)}<h1>${esc(player.name)}</h1><div class="total">${points}</div><p>${points === 1 ? 'point' : 'points'}</p>${mine}${owes || (mine ? '' : hint)}</div>${points ? '<button class="go" data-open="punish">Punish someone</button>' : ''}<button class="link" data-change>Change name or face</button>`;
+};
+
+const punish = (player) => {
+  const { state, content } = snap;
+  back('red');
+  const wheelOpen = ['scores', 'wheel'].includes(state.screen) && !spinning();
+  const items = [...content.punishments.map((x, i) => ({ ...x, i })), { i: 'wheel', name: 'Spin the wheel', cost: content.wheelCost, text: 'Let fate decide.' }];
+  const options = items.map(({ i, name, cost, text }) => {
+    const off = player.points < cost || (i === 'wheel' && !wheelOpen);
+    return `<button class="buy" data-item="${i}" aria-pressed="${chosen === i}" ${off ? 'disabled' : ''}><span><b>${esc(name)}</b>${esc(text)}</span><i class="num" aria-label="costs ${cost}">${cost}</i></button>`;
+  }).join('');
+  const others = state.players.filter((p) => p.id !== player.id);
+  const target = others.find((p) => p.id === victim);
+  const item = items.find((x) => x.i === chosen && x.cost <= player.points && (x.i !== 'wheel' || wheelOpen));
+  const people = others.map((p) => `<button data-victim="${p.id}" aria-pressed="${victim === p.id}">${face(content, p, 72, 6)}${esc(p.name)}</button>`).join('');
+  return `<h1 class="title">Punish</h1><p class="chip">You have ${player.points} point${player.points === 1 ? '' : 's'}</p>${options}<h2>Who?</h2><div class="victims">${people || 'Nobody else is here yet.'}</div><button class="go" ${item && target ? act({ type: 'punish', target: target.id, item: item.i }) : 'disabled'}>${item && target ? `Punish ${esc(target.name)}` : item ? 'Pick a person' : 'Pick a punishment'}</button><button class="link" data-open="game">Never mind</button>`;
 };
 
 const race = (player) => {
@@ -116,12 +131,12 @@ const race = (player) => {
   const first = r.bets.first[player.id], last = r.bets.last[player.id];
   if (r.phase === 'first' || r.phase === 'last') {
     const mine = r.bets[r.phase][player.id];
-    return `<h1 class="title">Pick a knight</h1><p class="chip">${r.phase === 'first' ? 'First' : 'Last'} bet. Wrong or no bet: 1 point</p>${r.phase === 'last' && first ? `<p>Your first bet is still on ${esc(nameOf(first))}.</p>` : ''}${content.race.knights.map((k) => `<button class="choice" aria-pressed="${mine === k.id}" ${act({ type: 'bet', knight: k.id })}>${knight(k, 118)}<span>${esc(k.name)}</span></button>`).join('')}<p>${mine ? 'You can change your mind until bets close.' : ''}</p>`;
+    return `<h1 class="title">Pick a knight</h1><p class="chip">${r.phase === 'first' ? 'First' : 'Last'} bet. Get it right for 1 point</p>${r.phase === 'last' && first ? `<p>Your first bet is still on ${esc(nameOf(first))}.</p>` : ''}${content.race.knights.map((k) => `<button class="choice" aria-pressed="${mine === k.id}" ${act({ type: 'bet', knight: k.id })}>${knight(k, 118)}<span>${esc(k.name)}</span></button>`).join('')}<p>${mine ? 'You can change your mind until bets close.' : ''}</p>`;
   }
   const bets = `<p>First bet: ${esc(nameOf(first) ?? 'none')}</p>${r.phase === 'running' ? '' : `<p>Last bet: ${esc(nameOf(last) ?? 'none')}</p>`}`;
   if (!r.winner) return `<div class="mid" style="justify-content:center"><h1>Watch the TV</h1>${bets}</div>`;
-  const wrong = snap.state.wrong?.[player.id] ?? 0;
-  return `<div class="mid" style="justify-content:center">${knight(content.race.knights.find((k) => k.id === r.winner), 230)}<h1>${esc(nameOf(r.winner))} wins</h1>${bets}<div class="card"><b>${wrong ? `${wrong} wrong bet${wrong === 1 ? '' : 's'}` : 'You got away with it'}</b></div></div>`;
+  const right = snap.state.right?.[player.id] ?? 0;
+  return `<div class="mid" style="justify-content:center">${knight(content.race.knights.find((k) => k.id === r.winner), 230)}<h1>${esc(nameOf(r.winner))} wins</h1>${bets}<div class="card"><b>${right ? `${right} right bet${right === 1 ? '' : 's'}` : 'No luck this time'}</b></div></div>`;
 };
 
 const quiz = (player) => {
@@ -144,11 +159,12 @@ const jeopardy = (player) => {
   return `<div class="mid" style="justify-content:center"><h1>You're on Team ${team + 1}</h1><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px">${[player, ...others].map((p) => face(snap.content, p, 84, 6)).join('')}</div><div class="total" style="font-size:110px">${j.scores[team]}</div><p>${j.awarded ? '' : j.turn === team ? (j.open ? "Your team's question" : 'Your team picks') : "The other team's turn"}</p><p>${j.hints[team] ? 'Your Lilli hint is still unused.' : 'Your Lilli hint is used.'}</p></div>`;
 };
 
-// Everyone's points, the most in trouble first.
+// Everyone's points, the winner first.
 const everyone = (player) => {
   back('purple');
   const rows = [...snap.state.players].sort((a, b) => b.points - a.points).map((p) => {
-    const fate = p.owes === undefined || (snap.state.wheel?.player === p.id && serverNow() - snap.state.wheel.at < SPIN_MS) ? '' : `<small>Owes: ${esc(snap.content.wheel[p.owes].name)}</small>`;
+    const owes = settled(p).map((o) => o.name);
+    const fate = owes.length ? `<small>Owes: ${esc(owes.join(', '))}</small>` : '';
     return `<li${p.id === player.id ? ' class="mine"' : ''}>${face(snap.content, p, 50, 5)}<span>${esc(p.name)}${p.id === player.id ? ' (you)' : ''}${fate}</span><b class="num">${p.points}</b></li>`;
   }).join('');
   return `<h1 class="title">Scores</h1><ul class="everyone">${rows}</ul>`;
@@ -173,12 +189,13 @@ function draw() {
   if (joining) return drawJoin();
   const now = myTurn(snap.state);
   if (now && now !== turn) view = 'game';
+  if (view === 'punish' && player.points < 1) view = 'game';
   turn = now;
   const game = view === 'game' && { race, quiz, jeopardy }[snap.state.screen]?.(player);
-  paint(view === 'all' ? everyone(player) : game || home(player));
+  paint(view === 'all' ? everyone(player) : view === 'punish' ? punish(player) : game || home(player));
   const label = view === 'all' ? snap.state[snap.state.screen] && GAME_TABS[snap.state.screen] : game && GAME_TABS[snap.state.screen];
   tabs.firstElementChild.textContent = label || 'You';
-  for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  for (const b of tabs.children) b.setAttribute('aria-pressed', String((b.dataset.view === 'all') === (view === 'all')));
 }
 
 page.addEventListener('click', async (event) => {
@@ -190,11 +207,20 @@ page.addEventListener('click', async (event) => {
     scrollTo(0, 0);
     return draw();
   }
+  const pickOne = event.target.closest('[data-item], [data-victim], [data-open]');
+  if (pickOne) {
+    if (pickOne.dataset.open) { view = pickOne.dataset.open; chosen = null; victim = null; scrollTo(0, 0); }
+    else if (pickOne.dataset.item) chosen = pickOne.dataset.item === 'wheel' ? 'wheel' : Number(pickOne.dataset.item);
+    else victim = pickOne.dataset.victim;
+    return draw();
+  }
   const b = event.target.closest('[data-act]');
   if (!b || b.disabled) return;
   const action = JSON.parse(b.dataset.act);
   const q = snap.state.quiz;
-  if (await send(action) && action.type === 'answer') { myAnswer = { key: `${q.index}-${q.at}`, option: action.option }; draw(); }
+  if (!await send(action)) return;
+  if (action.type === 'punish') { view = 'game'; chosen = null; victim = null; scrollTo(0, 0); draw(); }
+  if (action.type === 'answer') { myAnswer = { key: `${q.index}-${q.at}`, option: action.option }; draw(); }
 });
 
 tabs.addEventListener('click', (event) => {

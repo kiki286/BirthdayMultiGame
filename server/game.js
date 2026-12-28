@@ -19,7 +19,7 @@ export function reconcile(saved, content) {
   const state = { ...createState(), ...structuredClone(saved) };
   if (!SCREENS.includes(state.screen)) state.screen = 'scores';
   const known = new Set(content.avatars.map((a) => a.id));
-  state.players = state.players.filter((p) => known.has(p.avatar));
+  state.players = state.players.filter((p) => known.has(p.avatar)).map((p) => ({ ...p, owes: Array.isArray(p.owes) ? p.owes : [] }));
   if (state.quiz && !content.quiz.questions[state.quiz.index]) state.quiz = null;
   return state;
 }
@@ -39,7 +39,7 @@ const question = (content, c, q) => {
 
 // Points never go below 0, so the log keeps what really changed. That is what
 // Undo puts back.
-function give(state, changes, why, now, from = null) {
+function give(state, changes, why, now, from = null, more = {}) {
   const real = [];
   for (const [id, delta] of changes) {
     const player = find(state, id);
@@ -48,27 +48,36 @@ function give(state, changes, why, now, from = null) {
     player.points = next;
   }
   if (!real.length) return;
-  state.log.push({ id: state.nextId++, at: now, why: String(why ?? '').slice(0, 40), from, changes: real });
+  state.log.push({ id: state.nextId++, at: now, why: String(why ?? '').slice(0, 40), from, changes: real, ...more });
   state.log = state.log.slice(-LOG_LENGTH);
 }
 
-export const wrongBets = (state, id) => {
-  const { race } = state;
-  return ['first', 'last'].filter((round) => race.eligible[round]?.includes(id) && race.bets[round][id] !== race.winner).length;
-};
+export const rightBets = ({ race }, id) => ['first', 'last'].filter((round) => race.bets[round][id] === race.winner).length;
 
-function spin(state, id, content, now, pick) {
+// What a player has to do. `by` is who paid for it, or null for the organiser.
+function owe(state, target, by, { name, text, again = false }) {
+  const id = state.nextId++;
+  find(state, target).owes.push({ id, by, name, text, again });
+  return id;
+}
+
+function spin(state, target, by, content, now, pick) {
   if (state.wheel && now - state.wheel.at < SPIN_MS) throw new GameError('The wheel is already spinning.');
-  const player = find(state, id);
-  player.owes = pick(content.wheel.length);
-  state.wheel = { id: state.nextId++, player: id, result: player.owes, at: now };
+  const result = pick(content.wheel.length);
+  const id = owe(state, target, by, content.wheel[result]);
+  state.wheel = { id, player: target, by, result, at: now };
   state.screen = 'wheel';
+  return id;
+}
+
+function done(state, player, id) {
+  const owes = player.owes.filter((o) => o.id !== id);
+  if (owes.length === player.owes.length) throw new GameError('That one is already done.');
+  player.owes = owes;
 }
 
 function closeBets(state) {
   const { race } = state;
-  const round = race.phase === 'first' ? 'first' : 'last';
-  race.eligible[round] = state.players.map((p) => p.id);
   race.phase = race.phase === 'first' ? 'running' : 'finalRun';
 }
 
@@ -81,10 +90,8 @@ const CONTROL = {
     if (!Number.isInteger(delta) || Math.abs(delta) > 10) throw new GameError('That is not a number of points.');
     give(s, [[player, delta]], why, now);
   },
-  paid(s, { player }, { now }) {
-    const p = find(s, player);
-    give(s, [[player, -p.points]], 'Paid up', now, 'paid');
-    delete p.owes;
+  done(s, { player, owe: id }) {
+    done(s, find(s, player), id);
   },
   undo(s) {
     const entry = s.log.pop();
@@ -93,6 +100,9 @@ const CONTROL = {
       const p = s.players.find((x) => x.id === player);
       if (p) p.points = Math.max(0, p.points - delta);
     }
+    // Taking back a punishment calls it off too.
+    if (entry.owe) for (const p of s.players) p.owes = p.owes.filter((o) => o.id !== entry.owe);
+    if (entry.owe && s.wheel?.id === entry.owe) s.wheel = null;
     if (entry.from === 'race' && s.race) s.race.awarded = false;
     if (entry.from === 'jeopardy' && s.jeopardy) s.jeopardy.awarded = false;
     if (entry.from === 'quiz' && s.quiz) s.quiz.awarded = false;
@@ -103,12 +113,12 @@ const CONTROL = {
     if (s.wheel?.player === player) s.wheel = null;
     if (s.jeopardy) delete s.jeopardy.teams[player];
   },
-  'game.reset'(s, _, __) {
-    Object.assign(s, { ...createState(), rev: s.rev, nextId: s.nextId, players: s.players.map(({ owes, ...p }) => ({ ...p, points: 0 })) });
+  'game.reset'(s, _, { content }) {
+    Object.assign(s, { ...createState(), rev: s.rev, nextId: s.nextId, players: s.players.map((p) => ({ ...p, points: content.startPoints, owes: [] })) });
   },
 
   'race.start'(s, _, { content }) {
-    s.race = { phase: 'first', at: Object.fromEntries(content.race.knights.map((k) => [k.id, 0])), bets: { first: {}, last: {} }, eligible: {}, winner: null, awarded: false };
+    s.race = { phase: 'first', at: Object.fromEntries(content.race.knights.map((k) => [k.id, 0])), bets: { first: {}, last: {} }, winner: null, awarded: false };
     s.screen = 'race';
   },
   'race.close'(s) {
@@ -129,7 +139,7 @@ const CONTROL = {
     const { race } = s;
     if (race?.phase !== 'finished') throw new GameError('The race is not over yet.');
     if (race.awarded) throw new GameError('The points for this race have been given.');
-    give(s, s.players.map((p) => [p.id, wrongBets(s, p.id)]), 'Wrong bets', now, 'race');
+    give(s, s.players.map((p) => [p.id, rightBets(s, p.id)]), 'Right bets', now, 'race');
     race.awarded = true;
   },
 
@@ -189,9 +199,9 @@ const CONTROL = {
   'jeopardy.award'(s, _, { content, now }) {
     const j = needJeopardy(s);
     if (j.awarded) throw new GameError('The points for this game have been given.');
-    if (j.scores[0] === j.scores[1]) throw new GameError('It is a tie, so there is no losing team.');
-    const loser = j.scores[0] < j.scores[1] ? 0 : 1;
-    give(s, s.players.filter((p) => j.teams[p.id] === loser).map((p) => [p.id, content.jeopardy.losersGet]), 'Lost Jeopardy', now, 'jeopardy');
+    if (j.scores[0] === j.scores[1]) throw new GameError('It is a tie, so there is no winning team.');
+    const winner = j.scores[0] > j.scores[1] ? 0 : 1;
+    give(s, s.players.filter((p) => j.teams[p.id] === winner).map((p) => [p.id, content.jeopardy.winnersGet]), 'Won Jeopardy', now, 'jeopardy');
     j.awarded = true;
     j.open = null;
   },
@@ -204,19 +214,18 @@ const CONTROL = {
   'quiz.show'(s) {
     if (!s.quiz) throw new GameError('No question is open.');
     s.quiz.shown = true;
-    s.quiz.asked = s.players.map((p) => p.id);
   },
   'quiz.award'(s, _, { content, now }) {
     const { quiz } = s;
     if (!quiz?.shown) throw new GameError('Show the answer first.');
     if (quiz.awarded) throw new GameError('The points for this question have been given.');
     const right = content.quiz.questions[quiz.index].answer - 1;
-    give(s, s.players.filter((p) => quiz.asked.includes(p.id) && quiz.answers[p.id] !== right).map((p) => [p.id, 1]), 'Wrong answer', now, 'quiz');
+    give(s, s.players.filter((p) => quiz.answers[p.id] === right).map((p) => [p.id, 1]), 'Right answer', now, 'quiz');
     quiz.awarded = true;
   },
 
   'wheel.spin'(s, { player }, { content, now, pick }) {
-    spin(s, player, content, now, pick);
+    spin(s, player, null, content, now, pick);
   },
 };
 
@@ -242,7 +251,7 @@ const PLAY = {
     if (me) Object.assign(me, { name: clean, avatar });
     else {
       const id = `p${s.nextId++}`;
-      s.players.push({ id, device, name: clean, avatar, points: 0 });
+      s.players.push({ id, device, name: clean, avatar, points: content.startPoints, owes: [] });
       if (s.jeopardy) {
         const count = [0, 1].map((t) => Object.values(s.jeopardy.teams).filter((x) => x === t).length);
         s.jeopardy.teams[id] = count[0] <= count[1] ? 0 : 1;
@@ -264,12 +273,30 @@ const PLAY = {
     if (me.id in quiz.answers) throw new GameError('Your answer is locked in.');
     quiz.answers[me.id] = option;
   },
-  spin(s, _, { content, device, now, pick }) {
+  // `item` is a punishment's place in the content, or 'wheel'.
+  punish(s, { target, item }, { content, device, now, pick }) {
     const me = mine(s, device);
-    if (me.points < content.wheelFrom) throw new GameError(`You need ${content.wheelFrom} points to spin.`);
+    const victim = find(s, target);
+    if (victim === me) throw new GameError('Pick someone else.');
+    const wheel = item === 'wheel';
+    const punishment = wheel ? { name: 'the wheel', cost: content.wheelCost } : Number.isInteger(item) ? content.punishments[item] : null;
+    if (!punishment) throw new GameError('There is no such punishment.');
+    if (me.points < punishment.cost) throw new GameError(`That costs ${punishment.cost} points. You have ${me.points}.`);
+    if (wheel && !['scores', 'wheel'].includes(s.screen)) throw new GameError('The wheel has to wait until this game is over.');
+    const id = wheel ? spin(s, target, me.id, content, now, pick) : owe(s, target, me.id, punishment);
+    give(s, [[me.id, -punishment.cost]], punishment.name, now, wheel ? 'wheel' : 'punish', { target, owe: id });
+  },
+  done(s, { owe: id }, { device }) {
+    done(s, mine(s, device), id);
+  },
+  // Betrayal: the same player spins again, for nothing.
+  respin(s, { owe: id }, { content, device, now, pick }) {
+    const me = mine(s, device);
+    const last = me.owes.find((o) => o.id === id);
+    if (!last?.again) throw new GameError('You cannot spin that one again.');
     if (!['scores', 'wheel'].includes(s.screen)) throw new GameError('Wait until this game is over.');
-    if (me.owes !== undefined && !content.wheel[me.owes]?.again) throw new GameError('You have already spun. Pay up first.');
-    spin(s, me.id, content, now, pick);
+    spin(s, me.id, last.by, content, now, pick);
+    done(s, me, id);
   },
 };
 
@@ -289,7 +316,7 @@ export const play = (state, action, context) => run(PLAY, state, action, context
 export function publicView(state, content) {
   const { jeopardy: j, quiz } = state;
   const view = { ...state, players: state.players.map(({ device, ...p }) => p), log: state.log.slice(-8) };
-  if (state.race) view.wrong = state.race.winner ? Object.fromEntries(state.players.map((p) => [p.id, wrongBets(state, p.id)])) : null;
+  if (state.race) view.right = state.race.winner ? Object.fromEntries(state.players.map((p) => [p.id, rightBets(state, p.id)])) : null;
   if (j?.open) {
     const { q, a } = question(content, j.open.c, j.open.q);
     view.jeopardy = { ...j, open: { ...j.open, text: q, answer: j.open.shown ? a : null } };
@@ -307,6 +334,6 @@ export function publicContent(content) {
   return {
     ...rest,
     quiz: { seconds: quiz.seconds },
-    jeopardy: { losersGet: jeopardy.losersGet, categories: jeopardy.categories.map((c) => ({ name: c.name, has: c.questions.map((x) => Boolean(x.q)) })) },
+    jeopardy: { winnersGet: jeopardy.winnersGet, categories: jeopardy.categories.map((c) => ({ name: c.name, has: c.questions.map((x) => Boolean(x.q)) })) },
   };
 }

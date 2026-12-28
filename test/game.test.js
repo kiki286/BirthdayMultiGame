@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import content from '../content.js';
+import real from '../content.js';
 import { control, createState, play, publicContent, publicView, reconcile } from '../server/game.js';
 
+// Everyone starts on 0 here, which keeps the sums plain.
+const content = { ...real, startPoints: 0 };
 const dev = (n) => String(n).padStart(32, '0');
 const faces = content.avatars.map((a) => a.id);
 let clock = 1000;
@@ -24,19 +26,20 @@ test('a face and a name can only be taken once, and rejoining keeps points', () 
   assert.deepEqual([s.players[0].name, s.players[0].points], ['Renamed', 2]);
 });
 
-test('paying resets to 0, points stop at 0, and undo puts back what changed', () => {
+test('points stop at 0, undo puts back what changed, and a reset gives the starting points', () => {
   let s = party(1);
   const player = s.players[0].id;
   s = control(s, { type: 'points', player, delta: 4 }, ctx());
-  s = control(s, { type: 'paid', player }, ctx());
-  assert.deepEqual(pts(s), [0]);
-  s = control(s, { type: 'points', player, delta: -1 }, ctx());
+  s = control(s, { type: 'points', player, delta: -9 }, ctx());
   assert.deepEqual(pts(s), [0]);
   s = control(s, { type: 'undo' }, ctx());
   assert.deepEqual(pts(s), [4]);
+  s = control(s, { type: 'game.reset' }, { ...ctx(), content: real });
+  assert.deepEqual(pts(s), [1]);
+  assert.equal(play(createState(), { type: 'join', name: 'A', avatar: faces[0] }, { ...ctx({ device: dev(0) }), content: real }).players[0].points, 1);
 });
 
-test('the race: two rounds of bets, a point for each wrong or missing one, given once', () => {
+test('the race: two rounds of bets, a point for each right one, given once', () => {
   let s = party(3);
   const [a, b, c] = s.players.map((p) => p.id);
   const bet = (i, knight) => { s = play(s, { type: 'bet', knight }, ctx({ device: dev(i) })); };
@@ -53,28 +56,16 @@ test('the race: two rounds of bets, a point for each wrong or missing one, given
   for (let i = 0; i < 4; i++) move(0);
   assert.equal(s.race.winner, 'loin');
   s = control(s, { type: 'race.award' }, ctx());
-  assert.deepEqual(pts(s), [0, 1, 2]);
+  assert.deepEqual(pts(s), [2, 1, 0]);
   assert.throws(() => control(s, { type: 'race.award' }, ctx()), /have been given/);
   s = control(s, { type: 'undo' }, ctx());
   assert.deepEqual(pts(s), [0, 0, 0]);
   s = control(s, { type: 'race.award' }, ctx());
   assert.deepEqual([a, b, c].length, 3);
-  assert.deepEqual(pts(s), [0, 1, 2]);
+  assert.deepEqual(pts(s), [2, 1, 0]);
 });
 
-test('someone who joins after the first bets is not charged for missing them', () => {
-  let s = control(party(1), { type: 'race.start' }, ctx());
-  s = control(s, { type: 'race.close' }, ctx());
-  s = play(s, { type: 'join', name: 'Late', avatar: faces[8] }, ctx({ device: dev(8) }));
-  for (let i = 0; i < 4; i++) s = control(s, { type: 'race.move' }, ctx({ pick: () => 0 }));
-  s = play(s, { type: 'bet', knight: 'loin' }, ctx({ device: dev(8) }));
-  s = control(s, { type: 'race.close' }, ctx());
-  for (let i = 0; i < 4; i++) s = control(s, { type: 'race.move' }, ctx({ pick: () => 0 }));
-  s = control(s, { type: 'race.award' }, ctx());
-  assert.deepEqual(pts(s), [2, 0]);
-});
-
-test('Jeopardy: seven split four and three, and the losing team gets 3 each', () => {
+test('Jeopardy: seven split four and three, and the winning team gets 3 each', () => {
   let s = control(party(7), { type: 'jeopardy.start' }, ctx());
   const sizes = [0, 1].map((t) => Object.values(s.jeopardy.teams).filter((x) => x === t).length).sort();
   assert.deepEqual(sizes, [3, 4]);
@@ -84,10 +75,10 @@ test('Jeopardy: seven split four and three, and the losing team gets 3 each', ()
   assert.deepEqual([s.jeopardy.scores, s.jeopardy.turn], [[0, 200], 1]);
   assert.throws(() => control(s, { type: 'jeopardy.open', c: 0, q: 1 }, ctx()), /used/);
   s = control(s, { type: 'jeopardy.award' }, ctx());
-  for (const p of s.players) assert.equal(p.points, s.jeopardy.teams[p.id] === 0 ? 3 : 0);
+  for (const p of s.players) assert.equal(p.points, s.jeopardy.teams[p.id] === 1 ? 3 : 0);
 });
 
-test('the quiz: one answer each, none after time, a point if wrong', () => {
+test('the quiz: one answer each, none after time, a point if right', () => {
   let s = control(party(3), { type: 'quiz.open', index: 0 }, ctx());
   const at = s.quiz.at;
   s = play(s, { type: 'answer', option: 1 }, { content, now: at + 1000, device: dev(0) });
@@ -96,22 +87,41 @@ test('the quiz: one answer each, none after time, a point if wrong', () => {
   assert.throws(() => play(s, { type: 'answer', option: 1 }, { content, now: at + 60_000, device: dev(2) }), /Time/);
   s = control(s, { type: 'quiz.show' }, ctx());
   s = control(s, { type: 'quiz.award' }, ctx());
-  assert.deepEqual(pts(s), [0, 1, 1]);
+  assert.deepEqual(pts(s), [1, 0, 0]);
 });
 
-test('the wheel: from 3 points, once until paid, again after Betrayal, not during a game', () => {
-  let s = party(1);
-  const player = s.players[0].id;
-  const spin = (pick) => play(s, { type: 'spin' }, ctx({ device: dev(0), pick: () => pick }));
-  assert.throws(() => spin(0), /need 3/);
-  s = control(s, { type: 'points', player, delta: 3 }, ctx());
-  assert.throws(() => { const t = control(s, { type: 'race.start' }, ctx()); play(t, { type: 'spin' }, ctx({ device: dev(0) })); }, /Wait/);
-  s = spin(3);
-  s = spin(0);
-  assert.equal(s.wheel.result, 0);
-  assert.throws(() => spin(1), /already spun/);
-  s = control(s, { type: 'paid', player }, ctx());
-  assert.throws(() => spin(1), /need 3/);
+test('punishing: it costs the right points, lands on the target, and can be stacked, done or undone', () => {
+  let s = party(3);
+  const [a, b] = s.players.map((p) => p.id);
+  const punish = (i, target, item, extra) => play(s, { type: 'punish', target, item }, ctx({ device: dev(i), ...extra }));
+  const at = (name) => content.punishments.findIndex((p) => p.name === name);
+  assert.throws(() => punish(0, b, at('Drink')), /costs 1/);
+  s = control(s, { type: 'points', player: a, delta: 4 }, ctx());
+  assert.throws(() => punish(0, a, at('Drink')), /someone else/);
+  assert.throws(() => punish(0, b, 99), /no such punishment/);
+  s = punish(0, b, at('Drink'));
+  s = punish(0, b, at('Potion'));
+  assert.deepEqual([pts(s), s.players[1].owes.map((o) => o.name)], [[1, 0, 0], ['Drink', 'Potion']]);
+  assert.throws(() => punish(0, b, at('Potion')), /costs 2/);
+  assert.throws(() => play(s, { type: 'done', owe: s.players[1].owes[0].id }, ctx({ device: dev(0) })), /already done/);
+  s = play(s, { type: 'done', owe: s.players[1].owes[0].id }, ctx({ device: dev(1) }));
+  s = control(s, { type: 'undo' }, ctx());
+  assert.deepEqual([pts(s), s.players[1].owes], [[3, 0, 0], []]);
+});
+
+test('the wheel: costs 3, spins for the target, again after Betrayal, and waits for games', () => {
+  let s = party(2);
+  const [a, b] = s.players.map((p) => p.id);
+  s = control(s, { type: 'points', player: a, delta: 6 }, ctx());
+  const wheel = (state, pick) => play(state, { type: 'punish', target: b, item: 'wheel' }, ctx({ device: dev(0), pick: () => pick }));
+  assert.throws(() => wheel(control(s, { type: 'race.start' }, ctx()), 0), /wait/);
+  const betrayal = content.wheel.findIndex((w) => w.again);
+  s = wheel(s, betrayal);
+  assert.deepEqual([pts(s), s.screen, s.wheel.player, s.wheel.by], [[3, 0], 'wheel', b, a]);
+  s = play(s, { type: 'respin', owe: s.players[1].owes[0].id }, ctx({ device: dev(1), pick: () => 0 }));
+  assert.deepEqual([pts(s), s.players[1].owes.map((o) => o.name)], [[3, 0], [content.wheel[0].name]]);
+  assert.throws(() => play(s, { type: 'respin', owe: s.players[1].owes[0].id }, ctx({ device: dev(1) })), /cannot/);
+  assert.deepEqual(reconcile({ ...s, players: [{ ...s.players[0], owes: 2 }] }, content).players[0].owes, []);
 });
 
 test('screens never receive devices, answers or unopened questions', () => {

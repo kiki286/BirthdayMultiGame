@@ -158,7 +158,7 @@ function drawWheel({ state, content }) {
   }
   const side = screen.querySelector('.spinner');
   const player = w && byId(state, w.player);
-  if (!player) { side.innerHTML = '<h2>Who is spinning?</h2>'; wheelShown = null; return; }
+  if (!player) { side.innerHTML = '<h2>Who gets punished?</h2>'; wheelShown = null; return; }
   if (wheelShown === w.id) return;
   wheelShown = w.id;
   clearTimeout(fateTimer);
@@ -166,7 +166,8 @@ function drawWheel({ state, content }) {
   // Stops somewhere inside the slice, the same place on every screen.
   const rest = 2160 - w.result * step + (((w.id * 37) % 41) - 20) * (step / 72);
   const left = w.at + SPIN_MS - serverNow();
-  const who = `${face(content, player, 210, 10)}<h2>${esc(player.name)}</h2>`;
+  const by = byId(state, w.by);
+  const who = `${by ? `<p class="by">${esc(by.name)} makes</p>` : ''}${face(content, player, 190, 10)}<h2>${esc(player.name)}</h2>`;
   const land = () => { side.innerHTML = `${who}<div class="fate" style="box-shadow:0 0 0 5px ${parts[w.result].colour}"><b>${esc(parts[w.result].name)}</b><p>${esc(parts[w.result].text)}</p></div>`; };
   turn.style.transition = 'none';
   if (left < 400) {
@@ -174,7 +175,7 @@ function drawWheel({ state, content }) {
     land();
     return;
   }
-  side.innerHTML = who;
+  side.innerHTML = `${who}${by ? '<p class="by">spin the wheel</p>' : ''}`;
   turn.style.transform = 'rotate(0deg)';
   void turn.offsetWidth;
   turn.style.transition = `transform ${left - 300}ms cubic-bezier(.12, .7, .14, 1)`;
@@ -192,9 +193,12 @@ function popUp({ state, content }) {
     const people = entry.changes.map((c) => byId(state, c.player)).filter(Boolean);
     if (people.length) {
       const single = people.length === 1;
-      const head = entry.from === 'paid' ? 'Paid!' : deltas.length === 1 ? `${deltas[0] > 0 ? '+' : ''}${deltas[0]}` : 'Points!';
-      const text = entry.from === 'paid' ? `${esc(people[0].name)} is back to 0` : `${single ? esc(people[0].name) : ''}${single && entry.why ? '<br>' : ''}${esc(entry.why)}`;
-      pop.innerHTML = `<div>${people.map((p) => face(content, p, single ? 92 : 68, 6)).join('')}<b class="num" style="color:${deltas[0] > 0 ? '#b3261e' : '#1b6b2f'}">${head}</b><p>${text}</p></div>`;
+      const victim = entry.from === 'punish' && byId(state, entry.target);
+      const head = deltas.length === 1 ? `${deltas[0] > 0 ? '+' : ''}${deltas[0]}` : 'Points!';
+      const text = `${single ? esc(people[0].name) : ''}${single && entry.why ? '<br>' : ''}${esc(entry.why)}`;
+      if (victim) pop.innerHTML = `<div>${face(content, people[0], 92, 6)}<p>${esc(people[0].name)}<br>punishes ${esc(victim.name)}</p><b class="num">${esc(entry.why)}</b>${face(content, victim, 92, 6)}</div>`;
+      // The wheel screen says who paid for the spin.
+      else if (entry.from !== 'wheel') pop.innerHTML = `<div>${people.map((p) => face(content, p, single ? 92 : 68, 6)).join('')}<b class="num" style="color:${deltas[0] > 0 ? '#1b6b2f' : '#b3261e'}">${head}</b><p>${text}</p></div>`;
       clearTimeout(popTimer);
       popTimer = setTimeout(() => { pop.innerHTML = ''; }, 5000);
     }

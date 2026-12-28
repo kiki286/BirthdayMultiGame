@@ -21,14 +21,17 @@ export default {
   // Shown as buttons on the control panel, and on the TV with the point.
   reasons: ['Thumb', 'Temple', 'Poker Face', 'Mickey found', 'Other'],
 
-  // What someone on 1 or 2 points can pick instead of a drink.
-  menu: [
-    { name: 'Vow of Service', text: 'Serve the birthday person for five minutes, "my liege" included.' },
-    { name: 'Toast', text: 'Make a grand toast and speech. Two minutes minimum.' },
-    { name: 'Potion', text: 'One mystery shot.' },
+  // Points are good. Players spend them on making someone else suffer, and
+  // the most points left at the end wins.
+  startPoints: 1,
+  punishments: [
+    { name: 'Drink', cost: 1, text: 'Have a drink.' },
+    { name: 'Vow of Service', cost: 1, text: 'Serve the birthday person for five minutes, "my liege" included.' },
+    { name: 'Toast', cost: 1, text: 'Make a grand toast and speech. Two minutes minimum.' },
+    { name: 'Potion', cost: 2, text: 'One mystery shot.' },
   ],
 
-  wheelFrom: 3, // points
+  wheelCost: 3,
   wheel: [
     { name: 'Alchemist', text: 'Three people each choose an ingredient for your drink.', colour: '#f0852d', ink: '#1a120e' },
     { name: 'Double Potion', text: 'Take two of the three mystery shots.', colour: '#6d3f8f', ink: '#ffffff' },
@@ -53,7 +56,7 @@ export default {
   // to 500. A question with no `q` is left off the board. One with no `a` can
   // be played, but the control panel warns you there is no answer written.
   jeopardy: {
-    losersGet: 3, // points for everyone on the losing team
+    winnersGet: 3, // points for everyone on the winning team
     categories: [
       { name: 'Disney Parks', questions: [
         { q: 'EPCOT stands for Experimental Prototype C____ of T____.', a: 'Community of Tomorrow' },

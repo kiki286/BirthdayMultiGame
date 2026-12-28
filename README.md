@@ -4,9 +4,13 @@ Points, The Tourney, Jeopardy, a quiz and the punishment wheel. One small Node p
 
 | Page | Who uses it |
 |---|---|
-| `/` | Players' phones: join, points, everyone's scores, bets, quiz answers, spinning the wheel |
+| `/` | Players' phones: join, points, everyone's scores, bets, quiz answers, punishing people |
 | `/tv` | The TV. Made for 16:9, press F11 for full screen |
 | `/control` | You, behind a passcode. Best on a laptop |
+
+## How points work
+
+Points are good. Everyone starts on 1, and the most left at the end wins. Right bets and right quiz answers earn 1, and winning Jeopardy earns the team 3 each. From their phones, players spend points on making someone else suffer: 1 for a drink, Vow of Service or Toast, 2 for a Potion and 3 for the wheel.
 
 ## Putting it online
 
@@ -24,7 +28,7 @@ While the TV or control panel is open, the site stays awake. If it has been asle
 
 ## Changing things
 
-Everything editable is in `content.js`: Jeopardy and quiz questions, punishments, knights and reasons for points. A Jeopardy question with no `q` is left off the board. One with no `a` shows a star on the control panel.
+Everything editable is in `content.js`: Jeopardy and quiz questions, punishments and their costs, starting points, knights and reasons for points. A Jeopardy question with no `q` is left off the board. One with no `a` shows a star on the control panel.
 
 This repository is public, so anyone who finds it can read the answers in `content.js`. The passcode is never stored here: set it in Render. Pictures in `public/img` belong to their owners.
 
