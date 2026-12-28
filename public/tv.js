@@ -182,7 +182,7 @@ function drawWheel({ state, content }) {
   const left = w.at + SPIN_MS - serverNow();
   const by = byId(state, w.by);
   const who = `${by ? `<p class="by">${esc(by.name)} makes</p>` : ''}${face(content, player, 190, 10)}<h2>${esc(player.name)}</h2>`;
-  const land = () => { side.innerHTML = `${who}<div class="fate" style="box-shadow:0 0 0 5px ${parts[w.result].colour}"><b>${esc(parts[w.result].name)}</b><p>${esc(parts[w.result].text)}</p></div>`; };
+  const land = () => { side.innerHTML = `${who}<div class="fate" style="box-shadow:0 0 0 5px ${parts[w.result].colour}"><b>${esc(parts[w.result].name)}</b></div>`; };
   turn.style.transition = 'none';
   if (left < 400) {
     turn.style.transform = `rotate(${rest}deg)`;

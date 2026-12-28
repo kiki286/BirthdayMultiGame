@@ -4,7 +4,8 @@ import real from '../content.js';
 import { control, createState, play, publicContent, publicView, reconcile } from '../server/game.js';
 
 // Everyone starts on 0 here, which keeps the sums plain.
-const content = { ...real, startPoints: 0 };
+// The wheel is even too, so a test can say where it stops.
+const content = { ...real, startPoints: 0, wheel: real.wheel.map(({ chance, ...w }) => w) };
 const dev = (n) => String(n).padStart(32, '0');
 const faces = content.avatars.map((a) => a.id);
 let clock = 1000;
@@ -155,6 +156,19 @@ test('the wheel: costs 3, spins for the target, again after Betrayal, and waits 
   assert.deepEqual([pts(s), s.players[1].owes.map((o) => o.name)], [[3, 0], [content.wheel[0].name]]);
   assert.throws(() => play(s, { type: 'respin', owe: s.players[1].owes[0].id }, ctx({ device: dev(1) })), /cannot/);
   assert.deepEqual(reconcile({ ...s, players: [{ ...s.players[0], owes: 2 }] }, content).players[0].owes, []);
+});
+
+test('the wheel lands as often as the content says, and tells no screen the odds', () => {
+  let s = party(2);
+  const landed = {};
+  const steps = 1000;
+  for (let i = 0; i < steps; i++) {
+    const t = control(s, { type: 'wheel.spin', player: s.players[0].id }, { ...ctx({ pick: (n) => Math.floor((i * n) / steps) }), content: real });
+    const { name } = real.wheel[t.wheel.result];
+    landed[name] = (landed[name] ?? 0) + 1;
+  }
+  assert.deepEqual(landed, { Alchemist: 225, 'Double Potion': 225, 'Court Jester': 100, Betrayal: 225, 'Centre Cup': 225 });
+  assert.ok(!JSON.stringify([publicContent(real), publicView(s, real)]).includes('chance'));
 });
 
 test('people sitting out keep their points but are left out of Jeopardy and the quiz', () => {

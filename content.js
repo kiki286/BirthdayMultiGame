@@ -32,12 +32,14 @@ export default {
   ],
 
   wheelCost: 3,
+  // `chance` is a percentage. Slices without one share what is left equally.
+  // It never leaves the server, and every slice is drawn the same size.
   wheel: [
-    { name: 'Alchemist', text: 'Three people each choose an ingredient for your drink.', colour: '#f0852d', ink: '#1a120e' },
-    { name: 'Double Potion', text: 'Take two of the three mystery shots.', colour: '#6d3f8f', ink: '#ffffff' },
-    { name: 'Court Jester', text: 'Tell jokes until someone laughs. A shot for each flop, three at most.', colour: '#cfe23f', ink: '#1a120e' },
-    { name: 'Betrayal', text: 'Pick someone to share your fate, then spin again.', colour: '#d2332b', ink: '#ffffff', again: true },
-    { name: 'Centre Cup', text: 'Add an ingredient to the centre cup and take a shot.', colour: '#1d8f8a', ink: '#ffffff' },
+    { name: 'Alchemist', colour: '#f0852d', ink: '#1a120e' },
+    { name: 'Double Potion', colour: '#6d3f8f', ink: '#ffffff' },
+    { name: 'Court Jester', chance: 10, colour: '#cfe23f', ink: '#1a120e' },
+    { name: 'Betrayal', colour: '#d2332b', ink: '#ffffff', again: true },
+    { name: 'Centre Cup', colour: '#1d8f8a', ink: '#ffffff' },
   ],
 
   // The Tourney. Last bets open when a knight reaches `halfway`.

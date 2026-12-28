@@ -79,9 +79,19 @@ function quizPlaces(state) {
   return Object.fromEntries(players.filter(total).map((p) => [p.id, 1 + players.filter((x) => total(x) > total(p)).length]));
 }
 
+// Where the wheel stops: evenly, unless some slices have a `chance`.
+function stopAt(wheel, pick) {
+  const set = wheel.filter((w) => w.chance !== undefined);
+  if (!set.length) return pick(wheel.length);
+  const rest = (100 - set.reduce((sum, w) => sum + w.chance, 0)) / (wheel.length - set.length || 1);
+  let left = pick(10_000) / 100;
+  const at = wheel.findIndex((w) => (left -= w.chance ?? rest) < 0);
+  return at < 0 ? wheel.length - 1 : at;
+}
+
 function spin(state, target, by, content, now, pick) {
   if (state.wheel && now - state.wheel.at < SPIN_MS) throw new GameError('The wheel is already spinning.');
-  const result = pick(content.wheel.length);
+  const result = stopAt(content.wheel, pick);
   const id = owe(state, target, by, content.wheel[result]);
   state.wheel = { id, player: target, by, result, at: now };
   state.screen = 'wheel';
@@ -373,6 +383,7 @@ export function publicContent(content) {
   const { quiz, jeopardy, ...rest } = content;
   return {
     ...rest,
+    wheel: rest.wheel.map(({ chance, ...slice }) => slice),
     quiz: { seconds: quiz.seconds, prizes: quiz.prizes },
     jeopardy: { winnersGet: jeopardy.winnersGet, categories: jeopardy.categories.map((c) => ({ name: c.name, has: c.questions.map((x) => Boolean(x.q)) })) },
   };

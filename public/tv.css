@@ -75,8 +75,7 @@ html, body { height: 100%; overflow: hidden; background: #000; }
 .spinner { position: absolute; left: 760px; right: 48px; top: 100px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
 .spinner h2 { font-size: 48px; }
 .fate { width: 100%; background: var(--paper); color: var(--ink); border: 6px solid var(--ink); border-radius: var(--wonk); padding: 22px 26px; animation: pop2 .5s cubic-bezier(.3, 1.7, .6, 1); }
-.fate b { display: block; font: 400 56px/1 var(--head); margin-bottom: 8px; }
-.fate p { font-size: 29px; line-height: 1.25; text-wrap: balance; }
+.fate b { display: block; font: 400 56px/1 var(--head); }
 @keyframes pop2 { from { transform: scale(.3); opacity: 0; } }
 #pop.wheel > div { left: auto; right: 36px; top: 16px; transform: none; animation-name: pop2; }
 #pop.quiz > div, #pop.jeopardy > div { top: auto; bottom: 16px; }

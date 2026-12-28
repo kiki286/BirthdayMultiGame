@@ -101,7 +101,7 @@ const home = (player) => {
   const mine = spinning() && state.wheel.player === player.id ? '<div class="card"><b>The wheel is spinning for you</b>Watch the TV.</div>' : '';
   const owes = settled(player).map((o) => {
     const by = byId(state, o.by);
-    return `<div class="card"><b>${esc(o.name)}</b><p>${esc(o.text)}</p>${by ? `<p class="from">From ${esc(by.name)}</p>` : ''}<div class="pair">${o.again ? `<button ${act({ type: 'respin', owe: o.id })}>Spin again</button>` : ''}<button ${act({ type: 'done', owe: o.id })}>Done it</button></div></div>`;
+    return `<div class="card"><b>${esc(o.name)}</b>${o.text ? `<p>${esc(o.text)}</p>` : ''}${by ? `<p class="from">From ${esc(by.name)}</p>` : ''}<div class="pair">${o.again ? `<button ${act({ type: 'respin', owe: o.id })}>Spin again</button>` : ''}<button ${act({ type: 'done', owe: o.id })}>Done it</button></div></div>`;
   }).join('');
   const hint = player.sits && ['quiz', 'jeopardy'].includes(state.screen) ? "<p>You're sitting this one out.</p>" : points ? '<p>Save them to win, or spend them on someone.</p>' : '<p>Win games to earn points.</p>';
   return `<div class="mid">${face(content, player, 130, 9)}<h1>${esc(player.name)}</h1><div class="total">${points}</div><p>${points === 1 ? 'point' : 'points'}</p>${mine}${owes || (mine ? '' : hint)}</div>${points ? '<button class="go" data-open="punish">Punish someone</button>' : ''}<button class="link" data-change>Change name or face</button>`;
