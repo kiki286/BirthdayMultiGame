@@ -198,7 +198,7 @@ test('screens never receive devices, answers or unopened questions', () => {
   assert.deepEqual(view.quiz.answers, {});
   assert.equal(view.quiz.answered.length, 1);
   s = control(s, { type: 'jeopardy.start' }, ctx());
-  s = control(s, { type: 'jeopardy.open', c: 0, q: 1 }, ctx());
+  s = control(s, { type: 'jeopardy.open', c: 0, q: 3 }, ctx());
   view = publicView(s, content);
   const all = JSON.stringify([view, publicContent(content)]);
   assert.ok(!all.includes(dev(0)) && !all.includes('Lightning Lane') && !all.includes('Matilda'));
@@ -213,5 +213,8 @@ test('a saved game survives the round trip', () => {
 
 test('the content is playable', () => {
   for (const { q, options, answer } of content.quiz.questions) assert.ok(q && options.length === 4 && options[answer - 1], q);
-  for (const c of content.jeopardy.categories) assert.ok(c.questions.length <= 5);
+  for (const c of content.jeopardy.categories) {
+    assert.equal(c.questions.length, 4, c.name);
+    for (const { q, a } of c.questions) assert.ok(q && a, `${c.name}: ${q}`);
+  }
 });

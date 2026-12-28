@@ -54,39 +54,35 @@ export default {
     ],
   },
 
-  // Jeopardy. The first question in a category is worth 100, the next 200, up
-  // to 500. A question with no `q` is left off the board. One with no `a` can
+  // Jeopardy. The first question in a category is worth 100, the next 200 and
+  // so on. A question with no `q` is left off the board. One with no `a` can
   // be played, but the control panel warns you there is no answer written.
   jeopardy: {
     winnersGet: 3, // points for everyone on the winning team
     categories: [
       { name: 'Disney Parks', questions: [
-        { q: 'EPCOT stands for Experimental Prototype C____ of T____.', a: 'Community of Tomorrow' },
-        { q: "The name of Disney's paid skip-the-line system, which replaced the free FastPass.", a: 'Lightning Lane' },
-        { q: 'This president became an innovative animatronic that debuted in 1964.', a: 'Abraham Lincoln' },
-        { q: 'Superstar Limo began as a high-speed paparazzi chase ride. It was rethemed after the death of this celebrity in 1997.', a: 'Princess Diana' },
-        { q: '', a: '' },
+        { q: 'Superstar Limo, a dark ride first planned as a high-speed paparazzi chase, was rethemed after the death of this celebrity in 1997.', a: 'Princess Diana' },
+        { q: 'This president was remade as an innovative animatronic that debuted in 1964.', a: 'Abraham Lincoln' },
+        { q: 'EPCOT, now a park within Disney World, stands for Experimental Prototype C____ of T____.', a: 'Community of Tomorrow' },
+        { q: "The name of Disney's paid skip-the-line system, which lets you book arrival windows and replaced the free FastPass.", a: 'Lightning Lane' },
       ] },
       { name: 'Lilli Lore', questions: [
-        { q: "Lilli's least liked vegetable.", a: '' },
-        { q: "Lilli's middle name, also the name of a 1996 film with Mara Wilson and Danny DeVito.", a: 'Matilda' },
-        { q: "Lilli's most watched film. Double points for the full title.", a: '' },
-        { q: '', a: '' },
-        { q: '', a: '' },
+        { q: "Lilli's middle name.", a: 'Matilda' },
+        { q: "Lilli's most watched film. Double points for the full title.", a: 'Birds of Prey (and the Fantabulous Emancipation of One Harley Quinn)' },
+        { q: "Lilli's favourite colour.", a: 'Pink' },
+        { q: "Lilli's favourite movie.", a: 'Memento' },
       ] },
-      { name: 'Video Games', questions: [
-        { q: "Lilli's most played game of 2026.", a: '' },
-        { q: '', a: '' }, // Yogscast question
-        { q: '', a: '' },
-        { q: '', a: '' },
-        { q: '', a: '' },
+      { name: 'Gamer Den', questions: [
+        { q: 'Of all the horror icons in Dead by Daylight, Lilli thinks she would have the least chance of surviving this one.', a: 'Freddy Krueger' },
+        { q: 'Lilli calls this Mario Party character "Beaver".', a: 'Monty Mole' },
+        { q: "This Jumanji actor also appeared in Lilli's favourite game of 2021.", a: 'Jack Black' },
+        { q: 'The video games Inscryption, FNaF World and Immortality have this theme in common.', a: 'Breaking the fourth wall' },
       ] },
       { name: 'Fantasyland', questions: [
-        { q: "Lilli's most played D&D race.", a: '' },
-        { q: '', a: '' }, // LARP question
-        { q: '', a: '' },
-        { q: '', a: '' },
-        { q: '', a: '' },
+        { q: "Lilli's most played D&D race.", a: 'Human' },
+        { q: 'In the anime Dungeon Meshi, the party is made up of a human, an elf, a dwarf and one of these.', a: 'Half-foot' },
+        { q: "The Yogscast's dwarven mining anthem, later covered by the metal band Wind Rose.", a: 'Diggy Diggy Hole' },
+        { q: 'This child in Game of Thrones shares a name with a landmark in the world of Concord.', a: 'Rickon' },
       ] },
     ],
   },
@@ -98,11 +94,11 @@ export default {
     seconds: 20,
     prizes: [3, 2, 1],
     questions: [
-      { q: 'Barreleye is a creature in which game?', options: ['Slay the Spire', 'Zoominoes', 'Pokémon', 'Darkest Dungeon'], answer: 2 },
-      { q: 'In A Knight of the Seven Kingdoms, Dunk goes by Ser Duncan the ____.', options: ['Bold', 'Brave', 'Tall', 'Short'], answer: 3 },
       { q: 'Which of these is not a Pokémon?', options: ['Komala', 'Drampa', 'Skwovet', 'Vogelkop'], answer: 4 },
-      { q: 'Which of these is not an antidepressant?', options: ['Milotic', 'Vortioxetine', 'Agomelatine', 'Mirtazapine'], answer: 1 },
       { q: 'Which of these is not a ride at Disneyland in California?', options: ['Matterhorn Bobsleds', 'Expedition Everest', 'Indiana Jones Adventure', 'Space Mountain'], answer: 2 },
+      { q: 'In A Knight of the Seven Kingdoms, Dunk goes by Ser Duncan the ____.', options: ['Bold', 'Brave', 'Tall', 'Short'], answer: 3 },
+      { q: 'Barreleye is a creature in which game?', options: ['Slay the Spire', 'Zoominoes', 'Pokémon', 'Darkest Dungeon'], answer: 2 },
+      { q: 'What is the MBMBaM segment about fast food trends called?', options: ['Munch Squad', 'Brunch Squad', 'Crunch Squad', 'Lunch Squad'], answer: 1 },
       { q: "Which Kingdom Hearts world is Lilli's favourite?", options: ['Atlantica', 'Hollow Bastion', 'Halloween Town', 'Twilight Town'], answer: 3 },
     ],
   },
