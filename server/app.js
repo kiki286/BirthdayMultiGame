@@ -10,7 +10,7 @@ import { GameError, control, createState, play, publicContent, publicView, recon
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const ROUTES = { '/': 'phone.html', '/tv': 'tv.html', '/control': 'control.html' };
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const DEVICE = /^[0-9a-f]{32}$/;
 const TRIES = 8;
 const LOCKOUT_MS = 60_000;
@@ -148,7 +148,7 @@ export function createApp({ content, dataFile, passcode, join = null, behindProx
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         return res.end('Nothing here. Players join at /, the TV is /tv and the control panel is /control.');
       }
-      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': /\.(jpg|woff2)$/.test(file) ? 'max-age=86400' : 'no-cache' });
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': /\.(jpg|png|woff2)$/.test(file) ? 'max-age=86400' : 'no-cache' });
       if (req.method === 'HEAD') return res.end();
       createReadStream(file).pipe(res);
     } catch (error) {

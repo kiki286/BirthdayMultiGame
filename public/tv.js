@@ -41,7 +41,7 @@ function scores({ state, content }) {
     return `<div class="stack">${face(content, p, 134, 8)}${blocks}<div class="plate" style="border-radius:var(--wonk${i % 2 ? '' : '2'});box-shadow:0 0 0 4px ${colour};transform:rotate(${TILT[i % 7]}deg)"><span ${names(p.name)}>${esc(p.name)}</span><b class="num">${p.points}</b></div></div>`;
   }).join('');
   const empty = players.length ? '' : `<div class="empty">On your phone, go to <b>${esc(address())}</b> and pick a face.</div>`;
-  return `<section class="scores">${title(content.title)}${tag(`Join at ${address()}`)}${empty}<div class="stacks">${stacks}</div></section>`;
+  return `<section class="scores"><img class="hidden" src="/img/hidden.png" alt="">${title(content.title)}${tag(`Join at ${address()}`)}${empty}<div class="stacks">${stacks}</div></section>`;
 }
 
 const RACE_TOP = (() => {
@@ -113,7 +113,7 @@ function jeopardy({ state, content }) {
   }
   const team = (t) => `<div class="team${j.turn === t ? ' turn' : ''}"><span>Team ${t + 1}</span><b class="num">${j.scores[t]}</b>${state.players.filter((p) => j.teams[p.id] === t).map((p) => face(content, p, 56, 5)).join('')}</div>`;
   const over = j?.awarded ? `Team ${j.scores[0] > j.scores[1] ? 1 : 2} wins!` : null;
-  return `<section class="jeopardy">${TEAL_SWIRLS}${title('Jeopardy')}${tag(j ? over ?? `Team ${j.turn + 1} ${j.open ? 'answers' : 'picks'}` : 'Starting soon')}${middle}${j ? `<div class="teams">${team(0)}${team(1)}</div>` : ''}</section>`;
+  return `<section class="jeopardy">${TEAL_SWIRLS}<img class="hidden" src="/img/hidden.png" alt="">${title('Jeopardy')}${tag(j ? over ?? `Team ${j.turn + 1} ${j.open ? 'answers' : 'picks'}` : 'Starting soon')}${middle}${j ? `<div class="teams">${team(0)}${team(1)}</div>` : ''}</section>`;
 }
 
 function quiz({ state, content }) {
